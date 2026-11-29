@@ -29,12 +29,13 @@ import (
 	"ragflow/internal/server/config"
 	"ragflow/internal/storage"
 
-	"gorm.io/driver/mysql"
+	_ "github.com/lib/pq"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
-func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
+func TestPipelineRun_TemplateGeneral_RealPGMinIO_OutputShape(t *testing.T) {
 	prepareTokenizerResourceForIntegration(t)
 	RequireTokenizerPool(t)
 
@@ -49,7 +50,7 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 	})
 
 	cfg := mustLoadRealIntegrationConfig(t)
-	realDB := mustOpenRealMySQL(t, cfg)
+	realDB := mustOpenRealPG(t, cfg)
 	if err := realDB.AutoMigrate(
 		&entity.Tenant{},
 		&entity.UserTenant{},
@@ -58,7 +59,7 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 		&entity.File{},
 		&entity.File2Document{},
 	); err != nil {
-		t.Fatalf("auto-migrate real mysql tables: %v", err)
+		t.Fatalf("auto-migrate real postgres tables: %v", err)
 	}
 
 	realStorage, err := storage.NewMinioStorage(cfg.GetMinioConfig())
@@ -104,7 +105,7 @@ func TestPipelineRun_TemplateGeneral_RealMySQLMinIO_OutputShape(t *testing.T) {
 		cleanupRealPipelineDocument(realDB, realStorage, tenantID, kbID, docID, fileID, bucket, objectPath)
 	})
 
-	pipe, err := NewPipelineFromDSL(templateBytes, "template-general-real-mysql-minio")
+	pipe, err := NewPipelineFromDSL(templateBytes, "template-general-real-pg-minio")
 	if err != nil {
 		t.Fatalf("NewPipelineFromDSL: %v", err)
 	}
@@ -213,7 +214,7 @@ func mustLoadRealIntegrationConfig(t *testing.T) *config.Config {
 		t.Fatalf("init service config from %s: %v", configPath, err)
 	}
 	cfg := server.GetConfig()
-	if cfg == nil || cfg.GetMySQLConfig().Host == "" || cfg.GetMinioConfig().Host == "" {
+	if cfg == nil || cfg.GetPostgresConfig().Host == "" || cfg.GetMinioConfig().Host == "" {
 		t.Fatal("real integration config is incomplete")
 	}
 	return cfg
@@ -324,22 +325,21 @@ func mustPrepareTokenizerOpenCC(t *testing.T, root string) {
 	mustSymlink(t, systemOpenCC, filepath.Join(root, "opencc"))
 }
 
-func mustOpenRealMySQL(t *testing.T, cfg *config.Config) *gorm.DB {
+func mustOpenRealPG(t *testing.T, cfg *config.Config) *gorm.DB {
 	t.Helper()
-	mc := cfg.GetMySQLConfig()
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=Local",
-		mc.User,
-		mc.Password,
-		mc.Host,
-		mc.Port,
-		mc.DatabaseName,
-		mc.Charset,
+	pc := cfg.GetPostgresConfig()
+	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		pc.Host,
+		pc.Port,
+		pc.User,
+		pc.Password,
+		pc.DatabaseName,
 	)
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+	db, err := gorm.Open(postgres.New(postgres.Config{DriverName: "postgres", DSN: dsn}), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
-		t.Fatalf("connect real mysql: %v", err)
+		t.Fatalf("connect real postgres: %v", err)
 	}
 	return db
 }

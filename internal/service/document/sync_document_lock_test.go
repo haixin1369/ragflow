@@ -8,15 +8,14 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-func TestMySQLSyncDocumentLockAcquisitionOutcomes(t *testing.T) {
+func TestPGSyncDocumentLockAcquisitionOutcomes(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		value interface{}
-		err   error
+		name    string
+		granted bool
+		err     error
 	}{
-		{"timeout", int64(0), nil},
-		{"null", nil, nil},
-		{"query error", nil, errors.New("lock query failed")},
+		{"not granted", false, nil},
+		{"query error", false, errors.New("lock query failed")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pool, mock, err := sqlmock.New()
@@ -24,13 +23,13 @@ func TestMySQLSyncDocumentLockAcquisitionOutcomes(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { pool.Close() })
-			query := mock.ExpectQuery(`SELECT GET_LOCK\(\?, \?\)`).WithArgs("sync-document:test", int64(30))
+			query := mock.ExpectQuery(`SELECT pg_try_advisory_lock\(hashtext\(\$1\)\)`).WithArgs("sync-document:test")
 			if tc.err != nil {
 				query.WillReturnError(tc.err)
 			} else {
-				query.WillReturnRows(sqlmock.NewRows([]string{"granted"}).AddRow(tc.value))
+				query.WillReturnRows(sqlmock.NewRows([]string{"pg_try_advisory_lock"}).AddRow(tc.granted))
 			}
-			unlock, err := acquireMySQLSyncDocumentLock(t.Context(), pool, "sync-document:test")
+			unlock, err := acquirePGSyncDocumentLock(t.Context(), pool, "sync-document:test")
 			if err == nil || unlock != nil {
 				t.Fatalf("failed acquisition = %v, unlock = %v", err, unlock != nil)
 			}
@@ -44,7 +43,11 @@ func TestMySQLSyncDocumentLockAcquisitionOutcomes(t *testing.T) {
 	}
 }
 
-func TestMySQLSyncDocumentLockReleaseAfterCancellation(t *testing.T) {
+// TestPGSyncDocumentLockReleaseAfterCancellation pins that a release after the
+// caller's context is cancelled still reaches the server: the release runs on
+// a detached context, and the dedicated session closes even when the unlock
+// reports failure.
+func TestPGSyncDocumentLockReleaseAfterCancellation(t *testing.T) {
 	for _, releaseFails := range []bool{false, true} {
 		name := "release-success"
 		if releaseFails {
@@ -56,24 +59,24 @@ func TestMySQLSyncDocumentLockReleaseAfterCancellation(t *testing.T) {
 				t.Fatal(err)
 			}
 			pool.SetMaxOpenConns(1)
-			mock.ExpectQuery(`SELECT GET_LOCK\(\?, \?\)`).WithArgs("sync-document:test", int64(30)).
-				WillReturnRows(sqlmock.NewRows([]string{"granted"}).AddRow(1))
-			release := mock.ExpectQuery(`SELECT RELEASE_LOCK\(\?\)`).WithArgs("sync-document:test")
+			mock.ExpectQuery(`SELECT pg_try_advisory_lock\(hashtext\(\$1\)\)`).WithArgs("sync-document:test").
+				WillReturnRows(sqlmock.NewRows([]string{"pg_try_advisory_lock"}).AddRow(true))
+			release := mock.ExpectQuery(`SELECT pg_advisory_unlock\(hashtext\(\$1\)\)`).WithArgs("sync-document:test")
 			if releaseFails {
 				release.WillReturnError(errors.New("release unavailable"))
 			} else {
-				release.WillReturnRows(sqlmock.NewRows([]string{"released"}).AddRow(1))
+				release.WillReturnRows(sqlmock.NewRows([]string{"pg_advisory_unlock"}).AddRow(true))
 			}
-			mock.ExpectClose()
 			ctx, cancel := context.WithCancel(t.Context())
-			unlock, err := acquireMySQLSyncDocumentLock(ctx, pool, "sync-document:test")
+			unlock, err := acquirePGSyncDocumentLock(ctx, pool, "sync-document:test")
 			if err != nil {
 				cancel()
 				t.Fatal(err)
 			}
 			cancel()
 			unlock()
-			// The owning callback closes this dedicated pool even on release error.
+			// The session-scoped advisory lock dies with the dedicated
+			// connection that the unlock callback closed.
 			if err := pool.Close(); err != nil {
 				t.Fatal(err)
 			}

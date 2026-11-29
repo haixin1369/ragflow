@@ -440,7 +440,7 @@ func (s *SystemService) ListEnvironments() ([]map[string]interface{}, error) {
 	// DB_TYPE
 	dbType := common.GetEnvSmall(common.EnvDBType)
 	if dbType == "" {
-		dbType = "mysql"
+		dbType = "postgres"
 	}
 	result = append(result, map[string]interface{}{
 		"env":   "DB_TYPE",

@@ -198,18 +198,7 @@ func GetAllConfigs() ([]map[string]interface{}, error) {
 	var allConfigs []map[string]interface{}
 
 	// Database
-	databaseType := globalConfig.DatabaseType()
-	switch databaseType {
-	case "mysql", "oceanbase":
-		mysqlConfig := globalConfig.GetMySQLConfig()
-		exportedMySQLConfigs := mysqlConfig.ExportConfigs()
-		allConfigs = append(allConfigs, exportedMySQLConfigs)
-	case "vastbase":
-		vastbaseConfig := globalConfig.GetVastbaseMetaConfig()
-		allConfigs = append(allConfigs, vastbaseConfig.ExportConfigs())
-	default:
-		return nil, fmt.Errorf("not supported database: %s", databaseType)
-	}
+	allConfigs = append(allConfigs, globalConfig.GetPostgresConfig().ExportConfigs())
 
 	// Doc engine
 	docEngineType := globalConfig.DocEngineType()
@@ -225,15 +214,6 @@ func GetAllConfigs() ([]map[string]interface{}, error) {
 	case "opensearch":
 		openSearchConfig := globalConfig.GetOpenSearchConfig()
 		allConfigs = append(allConfigs, openSearchConfig.ExportConfigs())
-	case "oceanbase":
-		oceanBaseConfig := globalConfig.GetOceanBaseConfig()
-		allConfigs = append(allConfigs, oceanBaseConfig.ExportConfigs())
-	case "seekdb":
-		seekDBConfig := globalConfig.GetSeekDBConfig()
-		allConfigs = append(allConfigs, seekDBConfig.ExportConfigs())
-	case "vastbase":
-		vastbaseConfig := globalConfig.GetVastbaseConfig()
-		allConfigs = append(allConfigs, vastbaseConfig.ExportConfigs())
 	default:
 		return nil, fmt.Errorf("not supported doc engine: %s", docEngineType)
 	}

@@ -980,7 +980,7 @@ func (s *MemoryService) DeleteMemory(ctx context.Context, memoryID string) error
 	}
 
 	// TODO: Delete associated message index - Implementation pending MessageService
-	if s.docEngine != nil && (engine.IsOceanBaseFamily(s.docEngine.GetType()) || engine.IsVastbase(s.docEngine.GetType())) {
+	if s.docEngine != nil {
 		if err := s.docEngine.DropChunkStore(ctx, MemoryIndexName(memory.TenantID), memoryID); err != nil {
 			return fmt.Errorf("delete memory messages: %w", err)
 		}
@@ -1014,11 +1014,7 @@ func (s *MemoryService) ForgetMessage(ctx context.Context, memoryID string, mess
 	messageDocID := fmt.Sprintf("%s_%d", memoryID, messageID)
 	updates := map[string]interface{}{
 		"forget_at": forgetTime,
-	}
-	// OceanBase/SeekDB/Vastbase memory tables contain forget_at but no
-	// forget_at_flt. Keep the existing companion-field update for other engines.
-	if !engine.IsOceanBaseFamily(s.docEngine.GetType()) && !engine.IsVastbase(s.docEngine.GetType()) {
-		updates["forget_at_flt"] = now.UnixMilli()
+		"forget_at_flt": now.UnixMilli(),
 	}
 	condition := map[string]interface{}{
 		"id": messageDocID,

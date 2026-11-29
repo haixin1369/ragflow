@@ -27,15 +27,15 @@ api:
 admin:
   host: 0.0.0.0
   http_port: 9381
-mysql:
+postgres:
   name: 'rag_flow'
-  user: 'root'
+  user: 'postgres'
   password: 'infini_rag_flow'
   host: 'localhost'
-  port: 3306
-  max_connections: 900
+  port: 5432
+  max_connections: 100
   stale_timeout: 300
-  max_allowed_packet: 1073741824
+  # ssl_mode: '' # empty: engine picks by host (disable on loopback, verify-full otherwise)
 minio:
   user: 'rag_flow'
   password: 'infini_rag_flow'
@@ -54,27 +54,6 @@ infinity:
   uri: 'localhost:23817'
   postgres_port: 5432
   db_name: 'default_db'
-oceanbase:
-  scheme: 'oceanbase' # set 'mysql' to create connection using mysql config
-  config:
-    db_name: 'test'
-    user: 'root@ragflow'
-    password: 'infini_rag_flow'
-    host: 'localhost'
-    port: 2881
-vastbase:
-  host: 'localhost'
-  port: 5432
-  user: 'ragflow'
-  password: 'Infini_Rag@123'
-  db_name: 'ragflow'
-  # Metadata database, read only when DB_TYPE=vastbase; host/port/user/
-  # password/ssl_mode above are shared with the doc engine.
-  name: 'rag_flow'
-  max_connections: 50
-  stale_timeout: 300
-  dbcompatibility: 'B'
-  ssl_mode: '' # empty: engine picks by host (disable on loopback, verify-full otherwise)
 kvrocks:
   db: 1
   username: ''
@@ -150,14 +129,6 @@ audit:
   max_size: 100          # MB before rotation
   max_backups: 10         # retained rotated files
   max_age: 30             # days
-# postgres:
-#   name: 'rag_flow'
-#   user: 'rag_flow'
-#   password: 'infini_rag_flow'
-#   host: 'postgres'
-#   port: 5432
-#   max_connections: 100
-#   stale_timeout: 30
 # s3:
 #   access_key: 'access_key'
 #   secret_key: 'secret_key'
@@ -183,7 +154,7 @@ audit:
 #   secret: 'secret'
 #   tenant_id: 'tenant_id'
 #   container_name: 'container_name'
-# The OSS object storage uses the MySQL configuration above by default. If you need to switch to another object storage service, please uncomment and configure the following parameters.
+# The OSS object storage uses the PostgreSQL configuration above by default. If you need to switch to another object storage service, please uncomment and configure the following parameters.
 # opendal:
 #   scheme: 'mysql'  # Storage type, such as s3, oss, azure, etc.
 #   config:

@@ -27,15 +27,18 @@ api:
 admin:
   host: ${RAGFLOW_HOST:-0.0.0.0}
   http_port: 9381
-mysql:
-  name: '${MYSQL_DBNAME:-rag_flow}'
-  user: '${MYSQL_USER:-root}'
-  password: '${MYSQL_PASSWORD:-infini_rag_flow}'
-  host: '${MYSQL_HOST:-mysql}'
-  port: ${MYSQL_PORT:-3306}
+postgres:
+  name: '${POSTGRES_DBNAME:-rag_flow}'
+  user: '${POSTGRES_USER:-postgres}'
+  password: '${POSTGRES_PASSWORD:-infini_rag_flow}'
+  host: '${POSTGRES_HOST:-postgres}'
+  port: ${POSTGRES_PORT:-5432}
   max_connections: 900
   stale_timeout: 300
-  max_allowed_packet: ${MYSQL_MAX_PACKET:-1073741824}
+  # No disable fallback: an empty ssl_mode reaches the host policy
+  # (disable on loopback, verify-full otherwise). docker/.env sets disable
+  # explicitly for the bundled private-network deployment.
+  ssl_mode: '${POSTGRES_SSL_MODE:-}'
 minio:
   user: '${MINIO_USER:-rag_flow}'
   password: '${MINIO_PASSWORD:-infini_rag_flow}'
@@ -61,51 +64,6 @@ infinity:
   uri: '${INFINITY_HOST:-infinity}:23817'
   postgres_port: 5432
   db_name: 'default_db'
-serenedb:
-  host: '${SERENEDB_HOST:-serenedb}'
-  port: 7890
-  user: '${SERENEDB_USER:-postgres}'
-  password: '${SERENEDB_PASSWORD:-infini_rag_flow}'
-  db_name: '${SERENEDB_DBNAME:-postgres}'
-oceanbase:
-  scheme: 'oceanbase' # set 'mysql' to create connection using mysql config
-  config:
-    db_name: '${OCEANBASE_DOC_DBNAME:-test}'
-    user: '${OCEANBASE_USER:-root@ragflow}'
-    password: '${OCEANBASE_PASSWORD:-infini_rag_flow}'
-    host: '${OCEANBASE_HOST:-oceanbase}'
-    port: ${OCEANBASE_PORT:-2881}
-gaussdb:
-  host: '${GAUSSDB_HOST}'
-  port: ${GAUSSDB_PORT}
-  database: '${GAUSSDB_DATABASE:-postgres}'
-  user: '${GAUSSDB_USER}'
-  password: '${GAUSSDB_PASSWORD}'
-  schema: '${GAUSSDB_SCHEMA:-public}'
-seekdb:
-  scheme: 'oceanbase' # SeekDB is the lite version of OceanBase
-  config:
-    db_name: '${SEEKDB_DOC_DBNAME:-ragflow_doc}'
-    user: '${SEEKDB_USER:-root}'
-    password: '${SEEKDB_PASSWORD:-infini_rag_flow}'
-    host: '${SEEKDB_HOST:-seekdb}'
-    port: ${SEEKDB_PORT:-2881}
-vastbase:
-  host: '${VB_HOST:-vastbase}'
-  port: ${VB_PORT:-5432}
-  user: '${VB_USERNAME:-ragflow}'
-  password: '${VB_PASSWORD:-Infini_Rag@123}'
-  db_name: '${VB_VEC_DBNAME:-ragflow}'
-  # Metadata database, read only when DB_TYPE=vastbase; host/port/user/
-  # password/ssl_mode above are shared with the doc engine.
-  name: '${VB_META_DBNAME:-rag_flow}'
-  max_connections: 50
-  stale_timeout: 300
-  dbcompatibility: '${VB_DBCOMPATIBILITY:-B}'
-  # No disable fallback: an empty ssl_mode reaches the engine's host policy
-  # (disable on loopback, verify-full otherwise). docker/.env sets disable
-  # explicitly for the bundled private-network deployment.
-  ssl_mode: '${VB_SSL_MODE:-}'
 kvrocks:
   db: 1
   username: '${KVROCKS_USERNAME:-}'
@@ -152,16 +110,6 @@ user_default_llm:
     embedding_model:
       api_key: 'xxx'
       base_url: 'http://${TEI_HOST}:80'
-# postgres:
-#   name: '${POSTGRES_DBNAME:-rag_flow}'
-#   user: '${POSTGRES_USER:-rag_flow}'
-#   password: '${POSTGRES_PASSWORD:-infini_rag_flow}'
-#   host: '${POSTGRES_HOST:-postgres}'
-#   port: 5432
-#   max_connections: 100
-#   stale_timeout: 30
-# GaussDB metadata DB is configured through GAUSSDB_METADATA_* environment
-# variables and is intentionally not rendered into service_conf.yaml.
 # s3:
 #   access_key: 'access_key'
 #   secret_key: 'secret_key'
@@ -196,7 +144,7 @@ user_default_llm:
 #   bucket: '${GCS_BUCKET:-ragflow}'
 #   prefix_path: '${GCS_PREFIX_PATH:-}'
 #   endpoint_url: '${GCS_ENDPOINT:-}'
-# The OSS object storage uses the MySQL configuration above by default. If you need to switch to another object storage service, please uncomment and configure the following parameters.
+# The OSS object storage uses the PostgreSQL configuration above by default. If you need to switch to another object storage service, please uncomment and configure the following parameters.
 # opendal:
 #   scheme: 'mysql'  # Storage type, such as s3, oss, azure, etc.
 #   config:

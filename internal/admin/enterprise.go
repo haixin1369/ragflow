@@ -209,7 +209,7 @@ func (s *Service) CountUserOwnedKnowledgebases(ctx context.Context, userID strin
 // facts, optionally filtered by keyword or the owner's department.
 func (s *Service) ListAdminKnowledgebases(ctx context.Context, keyword, departmentID string) ([]map[string]interface{}, error) {
 	query := dao.DB.WithContext(ctx).Model(&entity.Knowledgebase{}).
-		Joins("JOIN user owner ON owner.id = COALESCE(NULLIF(TRIM(knowledgebase.user_id), ''), knowledgebase.created_by)").
+		Joins(`JOIN "user" owner ON owner.id = COALESCE(NULLIF(TRIM(knowledgebase.user_id), ''), knowledgebase.created_by)`).
 		Where("knowledgebase.status = ?", string(entity.StatusValid)).
 		Select("knowledgebase.*, owner.email AS owner_email, owner.nickname AS owner_nickname, owner.department_id AS owner_department_id")
 	if keyword = strings.TrimSpace(keyword); keyword != "" {

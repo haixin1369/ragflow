@@ -13,18 +13,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// openMigrationTestDB opens the throwaway MySQL database used by the DSL
-// version migration tests. It reuses the same dialect helper as the other
-// migration integration tests so DDL behaviour matches production MySQL.
-// Like them it skips when RAGFLOW_TEST_MYSQL_DSN is unset (the CI
-// integration job does not provision a throwaway MySQL), so the suite
-// stays green there instead of failing on a hardcoded localhost connect.
+// openMigrationTestDB opens the throwaway PostgreSQL database used by the DSL
+// version migration tests. It reuses the same config helper as the other
+// migration integration tests so DDL behaviour matches production PostgreSQL.
+// Like them it skips when TEST_PG_HOST is unset (the CI integration job does
+// not provision a throwaway PostgreSQL), so the suite stays green there
+// instead of failing on a hardcoded localhost connect.
 func openMigrationTestDB(t *testing.T) *gorm.DB {
-	dsn := os.Getenv("RAGFLOW_TEST_MYSQL_DSN")
-	if dsn == "" {
-		t.Skip("RAGFLOW_TEST_MYSQL_DSN unset: this test needs a throwaway MySQL database")
-	}
-	db, err := gorm.Open(newMigrationAwareDialector(dsn), &gorm.Config{TranslateError: true})
+	db, err := gorm.Open(newPgDialector(integrationPGConfig(t)), &gorm.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("failed to connect to migration test database: %v", err)
 	}
@@ -57,7 +53,8 @@ func TestMigrateDSLVersionColumns_AddsAndIdempotent(t *testing.T) {
 		t.Fatal("document.pipeline_version_id was not added")
 	}
 
-	// Idempotent: column already present must not error (Error 1060 path).
+	// Idempotent: column already present must not error (duplicate-column
+	// SQLSTATE convergence path).
 	if err := MigrateDSLVersionColumns(ctx, db); err != nil {
 		t.Fatalf("MigrateDSLVersionColumns second run: %v", err)
 	}
@@ -242,14 +239,14 @@ func TestBackfillDSLVersionBindings_BuiltinUnaffected(t *testing.T) {
 	}
 }
 
-// TestOpenMigrationTestDB_SkipsWhenDSNUnset locks the CI contract: when
-// RAGFLOW_TEST_MYSQL_DSN is unset the migration helper must SKIP (never attempt
+// TestOpenMigrationTestDB_SkipsWhenEnvUnset locks the CI contract: when
+// TEST_PG_HOST is unset the migration helper must SKIP (never attempt
 // a hardcoded localhost connection and fail). The ragflow_go_integration job does
-// not provision a throwaway MySQL, so a non-skipping helper turns every DSL
+// not provision a throwaway PostgreSQL, so a non-skipping helper turns every DSL
 // version migration test red there (matches migration_integration_test.go).
-func TestOpenMigrationTestDB_SkipsWhenDSNUnset(t *testing.T) {
-	if os.Getenv("RAGFLOW_TEST_MYSQL_DSN") != "" {
-		t.Skip("this probe requires RAGFLOW_TEST_MYSQL_DSN to be unset")
+func TestOpenMigrationTestDB_SkipsWhenEnvUnset(t *testing.T) {
+	if os.Getenv("TEST_PG_HOST") != "" {
+		t.Skip("this probe requires TEST_PG_HOST to be unset")
 	}
 	returned := false
 	ok := t.Run("probe", func(st *testing.T) {
@@ -257,16 +254,16 @@ func TestOpenMigrationTestDB_SkipsWhenDSNUnset(t *testing.T) {
 		returned = true // reached only when the helper did NOT skip or fail
 	})
 	if returned {
-		t.Fatalf("openMigrationTestDB returned a DB instead of skipping when RAGFLOW_TEST_MYSQL_DSN is unset")
+		t.Fatalf("openMigrationTestDB returned a DB instead of skipping when TEST_PG_HOST is unset")
 	}
 	if !ok {
-		t.Fatalf("probe subtest failed instead of skipping when RAGFLOW_TEST_MYSQL_DSN is unset")
+		t.Fatalf("probe subtest failed instead of skipping when TEST_PG_HOST is unset")
 	}
 }
 
 // T1b: MigrateDSLVersionColumns also adds the user_canvas_version.alias column
-// (design A2/F1) so a version save never fails with Error 1054 on a database
-// whose table predates the column. Idempotent on a second run.
+// (design A2/F1) so a version save never fails with SQLSTATE 42703 on a
+// database whose table predates the column. Idempotent on a second run.
 func TestMigrateDSLVersionColumns_AddsAliasColumnIdempotent(t *testing.T) {
 	db := openMigrationTestDB(t)
 	ctx := context.Background()

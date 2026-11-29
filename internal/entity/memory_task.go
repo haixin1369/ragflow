@@ -36,9 +36,9 @@ type MemoryTask struct {
 	TaskID         string          `gorm:"column:task_id;primaryKey;size:32" json:"task_id"`
 	MemoryID       string          `gorm:"column:memory_id;size:32;not null;index" json:"memory_id"`
 	SourceID       int64           `gorm:"column:source_id;not null" json:"source_id"`
-	Input          JSONMap         `gorm:"column:input;type:longtext;not null" json:"input"`
+	Input          JSONMap         `gorm:"column:input;type:text;not null" json:"input"`
 	State          MemoryTaskState `gorm:"column:state;size:16;not null;default:'pending';index:idx_memory_task_due,priority:1" json:"state"`
-	Extraction     JSONSlice       `gorm:"column:extraction;type:longtext" json:"extraction,omitempty"`
+	Extraction     JSONSlice       `gorm:"column:extraction;type:text" json:"extraction,omitempty"`
 	NextRetryAt    *time.Time      `gorm:"column:next_retry_at;default:null;index:idx_memory_task_due,priority:2" json:"next_retry_at,omitempty"`
 	AttemptCount   int             `gorm:"column:attempt_count;not null;default:0" json:"attempt_count"`
 	LeaseOwner     string          `gorm:"column:lease_owner;size:128;not null;default:''" json:"lease_owner"`

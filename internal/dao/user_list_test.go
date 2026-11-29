@@ -179,7 +179,7 @@ func TestUserListCreationTimeOrder(t *testing.T) {
 
 func TestUserListCountsCallerConditionsBeforePagination(t *testing.T) {
 	db := setupUserListDB(t)
-	query := db.Where("user.id <> ?", "b")
+	query := db.Where("\"user\".id <> ?", "b")
 	active := true
 	users, total, err := NewUserDAO().List(t.Context(), query, UserListOptions{Active: &active, Offset: 1, Limit: 1})
 	if err != nil || total != 2 || len(users) != 1 || users[0].ID != "c" {
@@ -195,7 +195,7 @@ func TestUserListCountsCallerConditionsBeforePagination(t *testing.T) {
 func TestUserListQueryDryRun(t *testing.T) {
 	db := setupUserListDB(t)
 	inactive := false
-	query := userListQuery(t.Context(), db.Session(&gorm.Session{DryRun: true}).Where("user.id <> ?", "b"), UserListOptions{Keyword: "a%_", Active: &inactive, DepartmentIDs: []string{"dept-1", "dept-2"}})
+	query := userListQuery(t.Context(), db.Session(&gorm.Session{DryRun: true}).Where("\"user\".id <> ?", "b"), UserListOptions{Keyword: "a%_", Active: &inactive, DepartmentIDs: []string{"dept-1", "dept-2"}})
 	result := query.Find(&[]entity.User{})
 	sql := result.Statement.SQL.String()
 	if !strings.Contains(sql, "LOWER(`user`.`email`) LIKE ? ESCAPE '!' OR LOWER(`user`.`nickname`) LIKE ? ESCAPE '!'") ||

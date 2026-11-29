@@ -1260,7 +1260,7 @@ func normalizeModelIDStringColumn(ctx context.Context, db *gorm.DB, table, colum
 		ID    string         `gorm:"column:id"`
 		Value sql.NullString `gorm:"column:value"`
 	}
-	query := fmt.Sprintf("SELECT id AS id, `%s` AS value FROM `%s` WHERE `%s` IS NOT NULL AND `%s` LIKE '%%@%%'", column, table, column, column)
+	query := fmt.Sprintf("SELECT id AS id, %s AS value FROM %s WHERE %s IS NOT NULL AND %s LIKE '%%@%%'", column, table, column, column)
 	if err := db.Raw(query).Scan(&rows).Error; err != nil {
 		return err
 	}
@@ -1282,7 +1282,7 @@ func normalizeModelIDJSONColumn(ctx context.Context, db *gorm.DB, table, column 
 		ID    string         `gorm:"column:id"`
 		Value sql.NullString `gorm:"column:value"`
 	}
-	query := fmt.Sprintf("SELECT id AS id, `%s` AS value FROM `%s` WHERE `%s` IS NOT NULL AND `%s` != ''", column, table, column, column)
+	query := fmt.Sprintf("SELECT id AS id, %s AS value FROM %s WHERE %s IS NOT NULL AND %s != ''", column, table, column, column)
 	if err := db.Raw(query).Scan(&rows).Error; err != nil {
 		return err
 	}
@@ -1310,7 +1310,7 @@ func applyModelIDUpdates(ctx context.Context, db *gorm.DB, table, column string,
 	if len(updates) == 0 {
 		return nil
 	}
-	statement := fmt.Sprintf("UPDATE `%s` SET `%s` = ? WHERE id = ?", table, column)
+	statement := fmt.Sprintf("UPDATE %s SET %s = ? WHERE id = ?", table, column)
 	return db.Transaction(func(tx *gorm.DB) error {
 		for id, value := range updates {
 			if err := tx.Exec(statement, value, id).Error; err != nil {
@@ -1478,7 +1478,7 @@ func populateTenantModelIDColumn(ctx context.Context, db *gorm.DB, table string,
 		tenantIDExpr = "id"
 	}
 	query := fmt.Sprintf(
-		"SELECT id AS id, %s AS tenant_id, `%s` AS model_name FROM `%s` WHERE (`%s` IS NULL OR `%s` = '' OR LENGTH(`%s`) <> 32) AND `%s` IS NOT NULL AND `%s` != ''",
+		"SELECT id AS id, %s AS tenant_id, %s AS model_name FROM %s WHERE (%s IS NULL OR %s = '' OR LENGTH(%s) <> 32) AND %s IS NOT NULL AND %s != ''",
 		tenantIDExpr, field.legacyColumn, table,
 		field.tenantIDColumn, field.tenantIDColumn, field.tenantIDColumn,
 		field.legacyColumn, field.legacyColumn,
@@ -1496,7 +1496,7 @@ func populateTenantModelIDColumn(ctx context.Context, db *gorm.DB, table string,
 		return 0, nil
 	}
 
-	updateStatement := fmt.Sprintf("UPDATE `%s` SET `%s` = ? WHERE id = ?", table, field.tenantIDColumn)
+	updateStatement := fmt.Sprintf("UPDATE %s SET %s = ? WHERE id = ?", table, field.tenantIDColumn)
 	updated := 0
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		for _, row := range rows {

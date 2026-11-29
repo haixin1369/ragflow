@@ -27,7 +27,7 @@ ports on the RAGFlow container.
 - **docker-compose.yml**
   Starts the Go RAGFlow container together with the selected dependencies.
 - **docker-compose-base.yml**
-  Defines the dependency services. The default Go profile uses Elasticsearch, MySQL, MinIO, Kvrocks, NATS, and ClickHouse. Other document engines and metadata databases are selected through `.env`.
+  Defines the dependency services. The default Go profile uses Elasticsearch, PostgreSQL, MinIO, Kvrocks, NATS, and ClickHouse. Other document engines are selected through `.env`.
 
 > **Note:** `docker-compose-macos.yml` are not the Go deployment entry points. Use `docker-compose.yml` on a Linux x86-64 host; macOS is temporarily not supported by the Go backend.
 
@@ -80,11 +80,11 @@ The [.env](./.env) file is the user-facing environment file for the Go deploymen
 ### Metadata database
 
 - `DB_TYPE`
-  The business metadata database type. Defaults to `mysql`. Set it to `oceanbase` when connecting to OceanBase through its MySQL-compatible protocol.
+  The business metadata database type. Defaults to `postgres` (PostgreSQL is the only supported metadata database).
 - `COMPOSE_PROFILES`
   The Docker Compose profiles to enable. By default it contains `${DOC_ENGINE},${DEVICE},metadata-${METADATA_DB_PROFILE}`.
 - `METADATA_DB_PROFILE`
-  Defaults to `mysql`, preserving the in-cluster MySQL service.
+  Defaults to `postgres`, preserving the in-cluster PostgreSQL service.
 
 ### Elasticsearch
 
@@ -105,16 +105,20 @@ The [.env](./.env) file is the user-facing environment file for the Go deploymen
 - `MEM_LIMIT`
   The maximum memory available to each Compose service that applies this limit. It is a per-container upper limit, not the minimum host memory, the total memory reserved by RAGFlow, or a guarantee that every container consumes this amount. The default is `8073741824` bytes, approximately `7.52 GiB` (`8.07 GB`).
 
-### MySQL
+### PostgreSQL
 
-- `MYSQL_PASSWORD`
-  The password for MySQL. Required only when `DB_TYPE=mysql` starts the in-cluster MySQL metadata database.
-- `MYSQL_PORT`
-  The port to connect to MySQL from RAGFlow container. Defaults to `3306`. Change this if you use an external MySQL.
-- `EXPOSE_MYSQL_PORT`
-  The port used to expose the MySQL service to the host machine, allowing **external** access to the MySQL database running inside the Docker container. Defaults to `3306`.
-- `MYSQL_MAX_PACKET`
-  The maximum MySQL communication packet size in bytes. Defaults to `1073741824` bytes (`1 GiB`). Keep the MySQL server's `max_allowed_packet` setting compatible when using an external database.
+- `POSTGRES_PASSWORD`
+  The password for PostgreSQL. Required when the in-cluster PostgreSQL metadata database starts.
+- `POSTGRES_USER`
+  The PostgreSQL login user. Defaults to `postgres`.
+- `POSTGRES_DBNAME`
+  The PostgreSQL database name. Defaults to `rag_flow`.
+- `POSTGRES_PORT`
+  The port to connect to PostgreSQL from RAGFlow container. Defaults to `5432`. Change this if you use an external PostgreSQL.
+- `EXPOSE_POSTGRES_PORT`
+  The port used to expose the PostgreSQL service to the host machine, allowing **external** access to the PostgreSQL database running inside the Docker container. Defaults to `5432`.
+- `POSTGRES_BIND_ADDR`
+  The host address the exposed port binds to. Defaults to loopback only (`127.0.0.1`); set `0.0.0.0` or a specific interface IP to expose the database to other machines.
 
 ### MinIO
 
@@ -202,28 +206,20 @@ In the RAGFlow open-source 1.0 release, DeepDoc uses CPU inference.
   - `host`: The Admin server's IP address inside the Docker container. Defaults to `0.0.0.0`.
   - `http_port`: The Admin server's serving port inside the Docker container. Defaults to `9381`.
 
-- `mysql`
-  - `name`: The MySQL database name. Defaults to `rag_flow`.
-  - `user`: The username for MySQL.
-  - `password`: The password for MySQL.
-  - `port`: The MySQL serving port inside the Docker container. Defaults to `3306`.
-  - `max_connections`: The maximum number of concurrent connections in the MySQL connection pool. Defaults to `900`.
+- `postgres`
+  - `name`: The PostgreSQL database name. Defaults to `rag_flow`.
+  - `user`: The username for PostgreSQL.
+  - `password`: The password for PostgreSQL.
+  - `host`: The hostname of the PostgreSQL service.
+  - `port`: The PostgreSQL serving port inside the Docker container. Defaults to `5432`.
+  - `max_connections`: The maximum number of concurrent connections in the PostgreSQL connection pool. Defaults to `900`.
   - `stale_timeout`: The connection stale timeout in seconds. Defaults to `300`.
-  - `max_allowed_packet`: The maximum communication packet size. Defaults to `1073741824` bytes (`1 GiB`).
+  - `ssl_mode`: The lib/pq sslmode. Empty defaults to `disable` on loopback hosts and `verify-full` on every other TCP host.
 
 - `minio`
   - `user`: The username for MinIO.
   - `password`: The password for MinIO.
   - `host`: The MinIO serving IP *and* port inside the Docker container. Defaults to `minio:9000`.
-
-- `oceanbase`
-  - `scheme`: The connection scheme. Set to `mysql` to use mysql config, or other values to use config below.
-  - `config`:
-    - `db_name`: The OceanBase database name.
-    - `user`: The username for OceanBase.
-    - `password`: The password for OceanBase.
-    - `host`: The hostname of the OceanBase service.
-    - `port`: The port of OceanBase.
 
 - `oss`
   - `access_key`: The access key ID used to authenticate requests to the OSS service.

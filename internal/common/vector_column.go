@@ -7,9 +7,9 @@ import (
 )
 
 // VectorColumnName returns the storage column name for a dense vector of the
-// given dimension. All search backends (elasticsearch, infinity, opensearch,
-// vastbase, oceanbase, serenedb) and the indexing/query code use this single
-// convention, whose format is "q_<dim>_vec".
+// given dimension. All search backends (elasticsearch, infinity, opensearch)
+// and the indexing/query code use this single convention, whose format is
+// "q_<dim>_vec".
 func VectorColumnName(dim int) string {
 	return fmt.Sprintf("q_%d_vec", dim)
 }
@@ -17,8 +17,8 @@ func VectorColumnName(dim int) string {
 // IsVectorColumn reports whether key names a dense-vector column. A key matches
 // when it has the "q_" prefix and the "_vec" suffix — equivalent to
 // HasPrefix(key, "q_") && HasSuffix(key, "_vec"). Engine-internal shadow columns
-// such as "q_<dim>_vec_n" (SereneDB normalization) are therefore correctly
-// excluded. Use VectorColumnDim to recover the dimension from a matching key.
+// with a further suffix are therefore correctly excluded. Use VectorColumnDim to
+// recover the dimension from a matching key.
 func IsVectorColumn(key string) bool {
 	return strings.HasPrefix(key, "q_") && strings.HasSuffix(key, "_vec")
 }

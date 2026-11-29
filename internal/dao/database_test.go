@@ -29,7 +29,6 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/lib/pq"
-	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/schema"
@@ -338,7 +337,7 @@ func TestRepairDuplicateIngestionTasksSupportsLegacySchemaWithoutPipelineLogID(t
 }
 
 // TestMigrateIngestionTaskPipelineLogID covers the upgrade path AutoMigrate
-// cannot handle on MySQL: an existing ingestion_task created before
+// cannot handle on PostgreSQL: an existing ingestion_task created before
 // pipeline_log_id existed must gain the column, and running the migration again
 // must be a no-op.
 func TestMigrateIngestionTaskPipelineLogID(t *testing.T) {
@@ -502,10 +501,12 @@ func (c uniqueColumnType) Comment() (string, bool)           { return "", false 
 func (c uniqueColumnType) DefaultValue() (string, bool)      { return "", false }
 
 // TestNamedIndexMigratorSkipsPhantomUniqueDrop pins the behaviour that kept
-// failing every startup on MySQL: a unique index created as an index is not a
-// column-level unique constraint, so nothing exists to drop. The other three
-// combinations must fall through to the stock migrator, which decides whether
-// the constraint it names has to be created.
+// failing every startup on PostgreSQL: a single-column named unique index is
+// reported by the catalog as a column-level UNIQUE constraint, so the stock
+// migrator derives the matching uni_<table>_<column> name and answers 42704
+// dropping a constraint nothing ever created. The other three combinations
+// must fall through to the stock migrator, which decides whether the
+// constraint it names has to be created.
 func TestNamedIndexMigratorSkipsPhantomUniqueDrop(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -527,8 +528,8 @@ func TestNamedIndexMigratorSkipsPhantomUniqueDrop(t *testing.T) {
 	}
 }
 
-// TestIsPostgresDuplicateObjectErr pins the typed classification the
-// Vastbase convergence skip relies on: only the three duplicate-object
+// TestIsPostgresDuplicateObjectErr pins the typed classification the schema
+// convergence skip relies on: only the three duplicate-object
 // SQLSTATEs count as convergence, and errors that merely contain "already
 // exists" in their text — a non-pq error, or a pq error with another code —
 // must surface instead of being suppressed.
@@ -567,10 +568,8 @@ func TestWrappersExposeEverythingWrappedTypeDoes(t *testing.T) {
 		wrapper  reflect.Type
 		override string
 	}{
-		{"dialector", reflect.TypeOf(&mysql.Dialector{}), reflect.TypeOf(migrationAwareDialector{}), "Migrator"},
-		{"migrator", reflect.TypeOf(mysql.Migrator{}), reflect.TypeOf(namedIndexMigrator{}), "MigrateColumnUnique"},
-		{"dialector", reflect.TypeOf(&postgres.Dialector{}), reflect.TypeOf(vastbaseDialector{}), "Migrator"},
-		{"migrator", reflect.TypeOf(postgres.Migrator{}), reflect.TypeOf(vastbaseMigrator{}), "MigrateColumnUnique"},
+		{"dialector", reflect.TypeOf(&postgres.Dialector{}), reflect.TypeOf(pgDialector{}), "Migrator"},
+		{"migrator", reflect.TypeOf(postgres.Migrator{}), reflect.TypeOf(pgMigrator{}), "MigrateColumnUnique"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for i := 0; i < tc.wrapped.NumMethod(); i++ {

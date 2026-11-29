@@ -552,10 +552,6 @@ func (s *RetrievalService) scoreSearchResult(ctx context.Context, req *Retrieval
 	tkWeight := 1.0 - vtWeight
 	qb := GetQueryBuilder()
 	useInfinity := s.docEngine.GetType() == string(engine.EngineInfinity)
-	useOceanBase := engine.IsOceanBaseFamily(s.docEngine.GetType())
-	// Vastbase fusion returns a single fused score per chunk, so the
-	// tsim/vsim decomposition below needs the local rerank — same as OB.
-	useVastbase := engine.IsVastbase(s.docEngine.GetType())
 
 	if req.RerankModel != nil && searchResult.Total > 0 {
 		return RerankByModel(
@@ -588,22 +584,6 @@ func (s *RetrievalService) scoreSearchResult(ctx context.Context, req *Retrieval
 			}
 		}
 		return sim, sim, sim, nil
-	}
-
-	if useOceanBase || useVastbase {
-		sim, tsim, vsim := RerankStandard(
-			searchResult.Chunks,
-			nil,
-			searchResult.QueryVector,
-			req.Question,
-			tkWeight,
-			vtWeight,
-			"content_ltks",
-			qb,
-			*req.RankFeature,
-			req.Language,
-		)
-		return sim, tsim, vsim, nil
 	}
 
 	if req.VectorOnly {
@@ -907,7 +887,7 @@ func (s *RetrievalService) Search(ctx context.Context, req *RetrievalSearchReque
 			searchSrc := make([]string, len(searchRequest.SelectFields))
 			copy(searchSrc, searchRequest.SelectFields)
 			driverType := s.docEngine.GetType()
-			if driverType == string(engine.EngineElasticsearch) || driverType == string(engine.EngineOpenSearch) || engine.IsOceanBaseFamily(driverType) || engine.IsVastbase(driverType) {
+			if driverType == string(engine.EngineElasticsearch) || driverType == string(engine.EngineOpenSearch) {
 				searchSrc = append(searchSrc, matchDense.VectorColumnName)
 			}
 

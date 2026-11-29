@@ -784,6 +784,17 @@ func (s *ChatPipelineService) AsyncChat(
 						EmbeddingModel:         embModel,
 						Aggs:                   func() *bool { v := true; return &v }(),
 						Language:               entity.KnowledgebasesLanguage(kbs),
+						// Compiled-evidence chunks (doc_id = kb_id, compile_kwd
+						// stamped) must not be recalled here. They carry no
+						// document, so citing one leaves the citation filter
+						// without a doc_aggs match and wipes the whole
+						// doc_aggs list (the UI then shows no citation cards).
+						// Their compiled products still reach the prompt via
+						// CompiledServeChunks, which looks products up by the
+						// SOURCE chunk ids of the recalled real chunks.
+						Filter: map[string]interface{}{
+							"must_not": map[string]interface{}{"exists": "compile_kwd"},
+						},
 					}
 
 					result, retErr := retrievalSvc.Retrieval(ctx, req)
@@ -3704,16 +3715,11 @@ type sqlScanDialect struct {
 	nestedBlockComments bool
 }
 
+// sqlScanDialectFor returns the literal/comment scanner dialect for the doc
+// engine backing text-to-SQL. Only Elasticsearch and OpenSearch remain; both
+// use standard SQL literals and no scanner extensions.
 func sqlScanDialectFor(engineName string) sqlScanDialect {
-	switch {
-	case engine.IsOceanBaseFamily(engineName):
-		return sqlScanDialect{backslashEscapes: true, hashLineComments: true, executableComments: true}
-	case engine.IsVastbase(engineName), engineName == string(engine.EngineSereneDB):
-		return sqlScanDialect{dollarQuotes: true, nestedBlockComments: true}
-	default:
-		// Elasticsearch / OpenSearch / unknown: standard literals only.
-		return sqlScanDialect{}
-	}
+	return sqlScanDialect{}
 }
 
 // scanScalarWords tokenizes sqlText, skipping quoted strings, quoted
@@ -3896,10 +3902,10 @@ func addKBFilter(sqlText, engineName string, kbs []*entity.Knowledgebase) (strin
 	if engineName == "infinity" || len(kbs) == 0 {
 		return sqlText, true
 	}
-	// ES and OceanBase remove backticks after this rewrite. Refuse them so
-	// engine preprocessing cannot expose SQL syntax hidden from the scan.
+	// ES removes backticks after this rewrite. Refuse them so engine
+	// preprocessing cannot expose SQL syntax hidden from the scan.
 	if strings.Contains(sqlText, "`") &&
-		(engine.IsOceanBaseFamily(engineName) || engineName == "elasticsearch" || engineName == "opensearch") {
+		(engineName == "elasticsearch" || engineName == "opensearch") {
 		return sqlText, false
 	}
 
@@ -4173,7 +4179,7 @@ func sortedFieldNames(fieldMap map[string]interface{}) []string {
 // OpenSearch share the direct-column template. expectedCol is
 // "docnm" for Infinity or "docnm_kwd" for everything else.
 func buildMissingColumnsRepairPrompt(engineName, tableName, question, prevSQL, expectedCol string, fieldMap map[string]interface{}) string {
-	isJSONEngine := engineName == "infinity" || engine.IsOceanBaseFamily(engineName)
+	isJSONEngine := engineName == "infinity"
 	names := sortedFieldNames(fieldMap)
 	bullets := strings.Builder{}
 	if isJSONEngine {
@@ -4202,7 +4208,7 @@ func buildMissingColumnsRepairPrompt(engineName, tableName, question, prevSQL, e
 // buildExecutionErrorRepairPrompt returns the engine-specific user
 // prompt for the execution-error repair flow.
 func buildExecutionErrorRepairPrompt(engineName, tableName, question, errMsg string, fieldMap map[string]interface{}) string {
-	isJSONEngine := engineName == "infinity" || engine.IsOceanBaseFamily(engineName)
+	isJSONEngine := engineName == "infinity"
 	names := sortedFieldNames(fieldMap)
 	bullets := strings.Builder{}
 	if isJSONEngine {

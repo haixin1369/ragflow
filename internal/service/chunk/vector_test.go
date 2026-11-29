@@ -113,9 +113,9 @@ func TestFetchChunkVectors_InfinitySkipsSearch(t *testing.T) {
 	}
 }
 
-func TestFetchChunkVectors_OceanBaseSearchesVector(t *testing.T) {
+func TestFetchChunkVectors_SearchesVector(t *testing.T) {
 	mock := &mockVectorFetcher{
-		engineType: "oceanbase",
+		engineType: "elasticsearch",
 		searchResults: map[string]*types.SearchResult{
 			"ragflow_t1": {
 				Chunks: []map[string]interface{}{

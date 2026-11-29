@@ -695,18 +695,8 @@ func (s *Service) ListServices(ctx context.Context) ([]ServiceStatus, error) {
 
 	globalConfig := server.GetConfig()
 	// Database
-	databaseType := globalConfig.DatabaseType()
-	switch databaseType {
-	case "mysql":
-		mysqlStatus := s.getMySQLStatus(ctx)
-		results = append(results, mysqlStatus)
-	case "vastbase":
-		vastbaseConfig := globalConfig.GetVastbaseMetaConfig()
-		results = append(results, s.pingDatabaseStatus(ctx, "vastbase", vastbaseConfig.Host, vastbaseConfig.Port))
-	default:
-		mysqlConfig := globalConfig.GetMySQLConfig()
-		results = append(results, newServiceStatus("database", databaseType, mysqlConfig.Host, mysqlConfig.Port, "not available", time.Now(), "not supported database type"))
-	}
+	postgresConfig := globalConfig.GetPostgresConfig()
+	results = append(results, s.pingDatabaseStatus(ctx, "postgres", postgresConfig.Host, postgresConfig.Port))
 
 	// Doc engine
 	docEngineImpl := engine.Get()
@@ -785,33 +775,8 @@ func (s *Service) GetServicesByType(serviceType string) ([]map[string]interface{
 	return nil, errors.New("get_services_by_type: not implemented")
 }
 
-// getMySQLStatus gets MySQL service status
-func (s *Service) getMySQLStatus(ctx context.Context) ServiceStatus {
-
-	serviceType := "database"
-	name := "mysql"
-	startTime := time.Now()
-
-	sqlDB, err := dao.DB.DB()
-	if err != nil {
-		mysqlConfig := server.GetConfig().GetMySQLConfig()
-		return newServiceStatus(serviceType, name, mysqlConfig.Host, mysqlConfig.Port, "not connected", startTime, err.Error())
-	}
-
-	// Execute SELECT 1 to check connectivity
-	err = sqlDB.PingContext(ctx)
-	if err != nil {
-		mysqlConfig := server.GetConfig().GetMySQLConfig()
-		return newServiceStatus(serviceType, name, mysqlConfig.Host, mysqlConfig.Port, "timeout", startTime, err.Error())
-	}
-
-	mysqlConfig := server.GetConfig().GetMySQLConfig()
-	return newServiceStatus(serviceType, name, mysqlConfig.Host, mysqlConfig.Port, "alive", startTime, "")
-}
-
-// pingDatabaseStatus reports the SQL metadata database status for the
-// non-MySQL backends. The connectivity probe is the same SELECT 1 ping the
-// MySQL path uses; only the reported endpoint differs.
+// pingDatabaseStatus reports the SQL metadata database status. The
+// connectivity probe is a SELECT 1 ping against the shared connection pool.
 func (s *Service) pingDatabaseStatus(ctx context.Context, name, host string, port int) ServiceStatus {
 	serviceType := "database"
 	startTime := time.Now()
@@ -1145,7 +1110,7 @@ func (s *Service) ListEnvironments() ([]map[string]interface{}, error) {
 	// DB_TYPE
 	dbType := globalConfig.GetEnvDatabaseType()
 	if dbType == "" {
-		dbType = "mysql"
+		dbType = "postgres"
 	}
 	result = append(result, map[string]interface{}{
 		"env":   "DATABASE",

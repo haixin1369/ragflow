@@ -31,14 +31,12 @@ import (
 
 	"go.uber.org/zap"
 
-	// The vastbase metadata connection speaks lib/pq (DriverName "postgres"),
-	// matching the document engine's client; the import registers the
-	// database/sql driver regardless of which engines the binary links in,
-	// and autoMigrateSafely classifies its error type.
+	// The metadata connection speaks lib/pq (DriverName "postgres"); the
+	// import registers the database/sql driver regardless of which engines
+	// the binary links in, and autoMigrateSafely classifies its error type.
 	"github.com/lib/pq"
 	gormLogger "gorm.io/gorm/logger"
 
-	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/migrator"
@@ -47,10 +45,9 @@ import (
 
 var DB *gorm.DB
 
-// migrationAwareDialector hands out a namedIndexMigrator instead of the stock
-// one.
+// pgDialector hands out a pgMigrator instead of the stock one.
 //
-// Both wrappers embed the concrete driver types, not gorm's interfaces. Embedding
+// The wrapper embeds the concrete driver types, not gorm's interfaces. Embedding
 // gorm.Dialector or gorm.Migrator promotes only the methods those interfaces
 // declare, and gorm reaches capabilities such as ErrorTranslator,
 // SavePointerDialectorInterface and BuildIndexOptionsInterface by type
@@ -58,140 +55,65 @@ var DB *gorm.DB
 // interfaces. The storage driver exposes twenty migrator methods beyond
 // gorm.Migrator, so forwarding them by hand loses one on every upgrade --
 // usually surfacing as a runtime panic mid-migration.
-type migrationAwareDialector struct {
-	*mysql.Dialector
+type pgDialector struct {
+	*postgres.Dialector
 }
 
 // The capabilities gorm discovers by type assertion on db.Dialector.
 var (
-	_ gorm.Dialector                     = migrationAwareDialector{}
-	_ gorm.ErrorTranslator               = migrationAwareDialector{}
-	_ gorm.SavePointerDialectorInterface = migrationAwareDialector{}
+	_ gorm.Dialector                     = pgDialector{}
+	_ gorm.ErrorTranslator               = pgDialector{}
+	_ gorm.SavePointerDialectorInterface = pgDialector{}
 )
 
-func newMigrationAwareDialector(dsn string) gorm.Dialector {
-	base := mysql.Open(dsn)
-	if dialector, ok := base.(*mysql.Dialector); ok {
-		return migrationAwareDialector{Dialector: dialector}
+func newPgDialector(cfg config.PostgresConfig) gorm.Dialector {
+	base := postgres.New(postgres.Config{
+		DriverName: "postgres",
+		DSN:        buildMetaDSN(cfg),
+	})
+	if dialector, ok := base.(*postgres.Dialector); ok {
+		return pgDialector{Dialector: dialector}
 	}
 	return base
 }
 
-func (d migrationAwareDialector) Migrator(db *gorm.DB) gorm.Migrator {
-	migrator, ok := d.Dialector.Migrator(db).(mysql.Migrator)
+func (d pgDialector) Migrator(db *gorm.DB) gorm.Migrator {
+	migrator, ok := d.Dialector.Migrator(db).(postgres.Migrator)
 	if !ok {
 		// An unsupported driver shape degrades to the stock behaviour rather
 		// than panicking: a foreign migrator means we get the redundant drops
 		// back, which is what shipped before this wrapper existed.
 		return d.Dialector.Migrator(db)
 	}
-	return namedIndexMigrator{Migrator: migrator}
+	return pgMigrator{Migrator: migrator}
 }
 
-// namedIndexMigrator leaves uniqueness to the named indexes declared with
-// uniqueIndex tags and created by the manual migrations.
-type namedIndexMigrator struct {
-	mysql.Migrator
+// pgMigrator leaves uniqueness to the named indexes declared with uniqueIndex
+// tags and created by the manual migrations. PostgreSQL reports those named
+// indexes as single-column UNIQUE constraints, so the stock migrator derives
+// the matching uni_<table>_<column> name and drops a constraint no code path
+// ever created; the wire answers 42704 and aborts --migrate on the first
+// affected model (user.email, then ingestion_task.document_id).
+type pgMigrator struct {
+	postgres.Migrator
 }
 
-var _ migrator.BuildIndexOptionsInterface = namedIndexMigrator{}
+var _ migrator.BuildIndexOptionsInterface = pgMigrator{}
 
-// MigrateColumnUnique drops a unique constraint only once it exists. The stock
-// implementation equates "this column carries some single-column UNIQUE index"
-// with "this column carries a UNIQUE constraint", derives the matching default
-// name (uni_<table>_<column>) and drops it. Our named indexes are created as
-// indexes and never under that name, so the DROP always targets a missing
-// object and MySQL answers 1091 -- once per column, on every startup. The
-// add-constraint branch is left alone: it names its own object, so it cannot
-// hit the same mismatch.
 // phantomUniqueDrop reports whether the stock migrator is about to drop a
-// unique constraint this schema never created. See MigrateColumnUnique.
+// unique constraint this schema never created.
 func phantomUniqueDrop(field *schema.Field, columnType gorm.ColumnType) bool {
 	unique, _ := columnType.Unique()
 	return unique && !field.Unique
 }
 
-func (m namedIndexMigrator) MigrateColumnUnique(dst interface{}, field *schema.Field, columnType gorm.ColumnType) error {
+// MigrateColumnUnique drops a unique constraint only once it exists. See the
+// pgMigrator comment for the phantom drop this guards against.
+func (m pgMigrator) MigrateColumnUnique(dst interface{}, field *schema.Field, columnType gorm.ColumnType) error {
 	if phantomUniqueDrop(field, columnType) {
 		return nil
 	}
 	return m.Migrator.MigrateColumnUnique(dst, field, columnType)
-}
-
-// vastbaseDialector hands out a vastbaseMigrator instead of the stock one.
-// B mode reports the named unique indexes the manual migrations create as
-// single-column UNIQUE constraints, so the stock migrator derives the
-// matching uni_<table>_<column> name and drops a constraint no code path
-// ever created; the PostgreSQL wire answers 42704 and aborts --migrate on
-// the first affected model (user.email, then ingestion_task.document_id).
-type vastbaseDialector struct {
-	*postgres.Dialector
-}
-
-// The capabilities gorm discovers by type assertion on db.Dialector.
-var (
-	_ gorm.Dialector                     = vastbaseDialector{}
-	_ gorm.ErrorTranslator               = vastbaseDialector{}
-	_ gorm.SavePointerDialectorInterface = vastbaseDialector{}
-)
-
-func (d vastbaseDialector) Migrator(db *gorm.DB) gorm.Migrator {
-	migrator, ok := d.Dialector.Migrator(db).(postgres.Migrator)
-	if !ok {
-		// An unsupported driver shape degrades to the stock behaviour rather
-		// than panicking, mirroring newMigrationAwareDialector.
-		return d.Dialector.Migrator(db)
-	}
-	return vastbaseMigrator{Migrator: migrator}
-}
-
-// vastbaseMigrator is the postgres counterpart of namedIndexMigrator: the
-// same phantom unique-constraint drop, guarded by the same predicate.
-type vastbaseMigrator struct {
-	postgres.Migrator
-}
-
-var _ migrator.BuildIndexOptionsInterface = vastbaseMigrator{}
-
-func (m vastbaseMigrator) MigrateColumnUnique(dst interface{}, field *schema.Field, columnType gorm.ColumnType) error {
-	if phantomUniqueDrop(field, columnType) {
-		return nil
-	}
-	return m.Migrator.MigrateColumnUnique(dst, field, columnType)
-}
-
-// isVastbaseMetaDB reports whether db runs on the vastbase dialector. Guarding
-// by the wrapper type rather than Dialector.Name() keeps a future genuine
-// PostgreSQL dialector out of the skip: instead of silently skipping schema
-// alignment, it fails loudly at the MySQL-flavored catalog probes.
-func isVastbaseMetaDB(db *gorm.DB) bool {
-	_, ok := db.Dialector.(vastbaseDialector)
-	return ok
-}
-
-// newVastbaseDialector builds the metadata-database dialector. lib/pq is the
-// driver (DriverName "postgres"), matching the document engine's connection to
-// the same instance; WithoutReturning is the peewee returning_clause=False
-// escape hatch, off by default because plain RETURNING is how GORM reads back
-// auto-increment ids.
-//
-// The metadata database must run in B (MySQL) compatibility mode — created
-// that way by docker/vastbase/init/01_init.sh, with the catalog emulation
-// enabled by 02_bcompat.sh (lower_case_table_names=1): without it unquoted
-// identifiers keep their written case and the uppercase INFORMATION_SCHEMA
-// views the migrations probe do not resolve. B mode parses MySQL syntax over
-// the PostgreSQL wire protocol, so hand-written DML, DDL and catalog SQL all
-// stay verbatim MySQL; no dialect branching is needed.
-func newVastbaseDialector(cfg config.VastbaseMetaConfig) gorm.Dialector {
-	base := postgres.New(postgres.Config{
-		DriverName:       "postgres",
-		DSN:              buildVastbaseMetaDSN(cfg),
-		WithoutReturning: cfg.DisableReturning,
-	})
-	if dialector, ok := base.(*postgres.Dialector); ok {
-		return vastbaseDialector{Dialector: dialector}
-	}
-	return base
 }
 
 // isLocalMetaDBHost reports whether the metadata host is loopback or a
@@ -212,13 +134,12 @@ func quoteMetaDSNValue(v string) string {
 	return "'" + r + "'"
 }
 
-// buildVastbaseMetaDSN builds the lib/pq keyword DSN for the Vastbase metadata
-// database, mirroring the document engine's DSN contract: quoted values, an
-// empty ssl_mode resolved by host (disable on loopback, verify-full on every
-// other TCP host) and the same connect/statement timeouts. lib/pq forwards
-// unrecognized keywords as startup parameters, which is how statement_timeout
-// reaches the server.
-func buildVastbaseMetaDSN(cfg config.VastbaseMetaConfig) string {
+// buildMetaDSN builds the lib/pq keyword DSN for the metadata database:
+// quoted values, an empty ssl_mode resolved by host (disable on loopback,
+// verify-full on every other TCP host) and the same connect/statement
+// timeouts. lib/pq forwards unrecognized keywords as startup parameters,
+// which is how statement_timeout reaches the server.
+func buildMetaDSN(cfg config.PostgresConfig) string {
 	sslMode := cfg.SSLMode
 	if sslMode == "" {
 		if isLocalMetaDBHost(cfg.Host) {
@@ -316,30 +237,12 @@ func autoMigrateModels() []interface{} {
 func InitDB(ctx context.Context, migrateDB bool) error {
 	globalConfig := server.GetConfig()
 
-	// The metadata database dialect: mysql/oceanbase share the MySQL wire
-	// path, vastbase speaks PostgreSQL.
-	var dialector gorm.Dialector
-	var maxConnections, staleTimeout int
-	switch globalConfig.DatabaseType() {
-	case "vastbase":
-		vastbaseConfig := globalConfig.GetVastbaseMetaConfig()
-		dialector = newVastbaseDialector(vastbaseConfig)
-		maxConnections = vastbaseConfig.MaxConnections
-		staleTimeout = vastbaseConfig.StaleTimeout
-	default:
-		databaseConfig := globalConfig.GetMySQLConfig()
-		dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&loc=Local",
-			databaseConfig.User,
-			databaseConfig.Password,
-			databaseConfig.Host,
-			databaseConfig.Port,
-			databaseConfig.DatabaseName,
-			databaseConfig.Charset,
-		)
-		dialector = newMigrationAwareDialector(dsn)
-		maxConnections = databaseConfig.MaxConnections
-		staleTimeout = databaseConfig.StaleTimeout
-	}
+	// The metadata database is PostgreSQL; lib/pq is the driver (DriverName
+	// "postgres").
+	postgresConfig := globalConfig.GetPostgresConfig()
+	dialector := newPgDialector(postgresConfig)
+	maxConnections := postgresConfig.MaxConnections
+	staleTimeout := postgresConfig.StaleTimeout
 
 	// Set log level
 	var gormLogLevel gormLogger.LogLevel
@@ -524,8 +427,8 @@ func GetDB() *gorm.DB {
 	return DB
 }
 
-// autoMigrateSafely runs AutoMigrate and ignores duplicate index errors
-// This handles cases where indexes already exist (e.g., created by Python backend)
+// autoMigrateSafely runs AutoMigrate and ignores duplicate object errors.
+// This handles cases where the schema object already exists.
 func autoMigrateSafely(ctx context.Context, db *gorm.DB, model interface{}) error {
 	//err := db.Debug().AutoMigrate(model) // to print debug info
 	err := db.WithContext(ctx).AutoMigrate(model)
@@ -533,35 +436,8 @@ func autoMigrateSafely(ctx context.Context, db *gorm.DB, model interface{}) erro
 		return nil
 	}
 
-	// Check if error is MySQL duplicate index error (Error 1061)
-	errStr := err.Error()
-	if strings.Contains(errStr, "Error 1061") && strings.Contains(errStr, "Duplicate key name") {
-		common.Warn("Index already exists, skipping", zap.String("error", errStr))
-		return nil
-	}
-
-	if strings.Contains(errStr, "Error 1060") && strings.Contains(errStr, "Duplicate column name") {
-		common.Warn("Column already exists, skipping", zap.String("error", errStr))
-		return nil
-	}
-
-	if strings.Contains(errStr, "Error 1050") && strings.Contains(errStr, "Table") {
-		common.Warn("Table already exists, skipping", zap.String("error", errStr))
-		return nil
-	}
-
-	if strings.Contains(errStr, "Error 1091") && strings.Contains(errStr, "Can't DROP") {
-		common.Warn("Index/column already dropped, skipping", zap.String("error", errStr))
-		return nil
-	}
-
-	if strings.Contains(errStr, "Error 1138") && strings.Contains(errStr, "Invalid use of NULL") {
-		common.Warn("NULL value in existing rows, skipping migration change", zap.String("error", errStr))
-		return nil
-	}
-
-	// PostgreSQL/Vastbase: the same converging conditions surface as lib/pq
-	// errors carrying SQLSTATE 42P07 (relation), 42701 (column) and 42710
+	// The same converging conditions surface as lib/pq errors carrying
+	// SQLSTATE 42P07 (relation), 42701 (column) and 42710
 	// (constraint/object). Matching the typed SQLSTATE rather than an
 	// "already exists" text fragment keeps unrelated failures that merely
 	// phrase themselves that way from being read as convergence. Verifying
@@ -570,7 +446,7 @@ func autoMigrateSafely(ctx context.Context, db *gorm.DB, model interface{}) erro
 	// blanket "does not exist" match is deliberately absent: it would also
 	// hide a bad type name, which is a schema bug, not convergence.
 	if isPostgresDuplicateObjectErr(err) {
-		common.Warn("Schema object already exists, skipping", zap.String("error", errStr))
+		common.Warn("Schema object already exists, skipping", zap.String("error", err.Error()))
 		return nil
 	}
 

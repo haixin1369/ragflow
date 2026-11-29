@@ -164,144 +164,20 @@ func TestAddKBFilterRejectsAmbiguousBackslashQuotes(t *testing.T) {
 	// The newline ends the server's -- comment. If the scanner mistakes \' for
 	// an escaped quote, its wrapper makes the first OR arm unscoped.
 	sql := "SELECT doc_id FROM t WHERE a = 'x\\' OR 1=1) OR (1=1 --'\n AND b = 'y'"
-	for _, engineName := range []string{"elasticsearch", "opensearch", "vastbase", "serenedb"} {
+	for _, engineName := range []string{"elasticsearch", "opensearch"} {
 		if got, ok := addKBFilter(sql, engineName, kbs); ok {
 			t.Fatalf("SECURITY: %s accepted ambiguous quote: %q", engineName, got)
 		}
 	}
-	for _, engineName := range []string{"oceanbase", "seekdb"} {
-		for _, sql := range []string{
-			"SELECT doc_id FROM t WHERE a = 'x\\'y'",
-			"SELECT doc_id FROM t WHERE a = \"x\\\"y\"",
-			"SELECT doc_id FROM t WHERE a = 'x\\' OR 1=1) OR (1=1 -- '\n AND b = 'y'",
-		} {
-			if got, ok := addKBFilter(sql, engineName, kbs); ok {
-				t.Fatalf("%s accepted quote with mode-dependent escape: %q", engineName, got)
-			}
-		}
-	}
 
-	// PostgreSQL E-strings have explicit escape semantics. Doubled quotes have
-	// the same boundary with or without MySQL's NO_BACKSLASH_ESCAPES mode.
-	for _, tc := range []struct {
-		engineName string
-		sql        string
-	}{
-		{"vastbase", "SELECT doc_id FROM t WHERE a = E'x\\'y'"},
-		{"serenedb", "SELECT doc_id FROM t WHERE a = E'x\\'y'"},
-		{"oceanbase", "SELECT doc_id FROM t WHERE a = 'x''y'"},
-		{"seekdb", "SELECT doc_id FROM t WHERE a = 'x''y'"},
-	} {
-		got, ok := addKBFilter(tc.sql, tc.engineName, kbs)
+	// Standard SQL literals: doubled quotes keep the same boundary, so a valid
+	// quoted literal must still scope instead of being refused.
+	for _, engineName := range []string{"elasticsearch", "opensearch"} {
+		got, ok := addKBFilter("SELECT doc_id FROM t WHERE a = 'x''y'", engineName, kbs)
 		if !ok {
-			t.Fatalf("%s rejected valid quoted literal: %q", tc.engineName, got)
+			t.Fatalf("%s rejected valid quoted literal: %q", engineName, got)
 		}
 		mustContainScope(t, got, "AND (kb_id = '"+scopeAllowedKB+"')")
-	}
-}
-
-// TestAddKBFilterRejectsMySQLCommentSyntax checks the comment syntaxes OceanBase
-// inherits from MySQL, which the "--"/"/* */" scan does not cover:
-//   - "#" runs to end of line and would swallow the appended filter.
-//   - "/*! ... */" is executable, so it can hide a set operation from the scan.
-//
-// Both are refused for the OceanBase family and left alone for other engines.
-func TestAddKBFilterRejectsMySQLCommentSyntax(t *testing.T) {
-	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-	shapes := []string{
-		"SELECT doc_id FROM t # note",
-		"SELECT doc_id FROM t WHERE a=1 # note",
-		"SELECT doc_id FROM t /*! UNION SELECT doc_id FROM t */",
-		"SELECT doc_id FROM t WHERE a=1 /*!50000 OR 1=1 */",
-		"SELECT doc_id FROM t WHERE 1--1) OR (1=1",
-		"SELECT doc_id FROM t WHERE 1--",
-	}
-	for _, engineName := range []string{"oceanbase", "seekdb"} {
-		for _, sql := range shapes {
-			if got, ok := addKBFilter(sql, engineName, kbs); ok {
-				t.Fatalf("SECURITY: %s accepted MySQL-only comment syntax: %q -> %q", engineName, sql, got)
-			}
-		}
-	}
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE a=1 -- note", "oceanbase", kbs); !ok {
-		t.Fatalf("oceanbase rejected a valid line comment: %q", got)
-	}
-
-	// PostgreSQL-family engines treat "#" as an operator, so the same text is
-	// not a comment there and must keep working.
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE a # b", "vastbase", kbs); !ok {
-		t.Fatalf("vastbase rejected '#' operator: %q", got)
-	}
-}
-
-// TestAddKBFilterSkipsDollarQuotedLiterals checks PostgreSQL dollar-quoted
-// strings are treated as literals. Otherwise a clause keyword inside one is
-// mistaken for the end of the predicate and the injected filter lands inside
-// the string, where the server treats it as data.
-func TestAddKBFilterSkipsDollarQuotedLiterals(t *testing.T) {
-	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-
-	// The bypass from the review. With $$ recognised as a literal, the text
-	// inside is data, so the trailing ")" leaves an unbalanced parenthesis and
-	// the statement is refused instead of being rewritten into valid SQL.
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = $$ORDER BY($$) OR 1=1", "vastbase", kbs); ok {
-		t.Fatalf("SECURITY: unbalanced statement made valid by the rewrite: %q", got)
-	}
-
-	// The valid variant must be scoped, not split: the clause keyword inside
-	// the literal must not be taken as the end of the predicate.
-	got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = $$ORDER BY$$ OR 1=1", "vastbase", kbs)
-	if !ok {
-		t.Fatalf("expected ok=true")
-	}
-	if !strings.Contains(got, "WHERE (title = $$ORDER BY$$ OR 1=1) AND (kb_id = '"+scopeAllowedKB+"')") {
-		t.Fatalf("dollar-quoted literal was split by the wrapper, got:\n%s", got)
-	}
-
-	// Tagged dollar quotes.
-	got, ok = addKBFilter("SELECT doc_id FROM t WHERE title = $tag$ ORDER BY $tag$ OR 1=1", "serenedb", kbs)
-	if !ok {
-		t.Fatalf("expected ok=true")
-	}
-	if !strings.Contains(got, "WHERE (title = $tag$ ORDER BY $tag$ OR 1=1) AND (kb_id = '"+scopeAllowedKB+"')") {
-		t.Fatalf("tagged dollar quote was split, got:\n%s", got)
-	}
-
-	// An unterminated dollar quote must fail closed.
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = $$unterminated", "vastbase", kbs); ok {
-		t.Fatalf("SECURITY: unterminated dollar quote accepted: %q", got)
-	}
-
-	// "$1" is a bind placeholder, not a dollar quote; the scan must not treat
-	// it as one and swallow the rest of the statement.
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE a = $1 AND b = 2", "vastbase", kbs); !ok {
-		t.Fatalf("placeholder rejected: %q", got)
-	} else if !strings.Contains(got, "AND (kb_id = '"+scopeAllowedKB+"')") {
-		t.Fatalf("filter missing for placeholder query:\n%s", got)
-	}
-}
-
-func TestAddKBFilterNonASCIIDollarQuoteTags(t *testing.T) {
-	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-	for _, engineName := range []string{"vastbase", "serenedb"} {
-		if got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = $é$ ORDER BY ($é$ OR 1=1)", engineName, kbs); ok {
-			t.Fatalf("%s accepted an unbalanced predicate: %q", engineName, got)
-		}
-		got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = $é$ ORDER BY ($é$ OR 1=1", engineName, kbs)
-		if !ok {
-			t.Fatalf("%s rejected a balanced dollar quote: %q", engineName, got)
-		}
-		mustContainScope(t, got, "WHERE (title = $é$ ORDER BY ($é$ OR 1=1) AND (kb_id = '"+scopeAllowedKB+"')")
-	}
-}
-
-func TestAddKBFilterNonASCIIIdentifiersDoNotOpenDollarQuotes(t *testing.T) {
-	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-	sql := "SELECT doc_id FROM t WHERE é$x$ = 1 OR 1=1) OR (1=1 AND b$x$ = 2"
-	for _, engineName := range []string{"vastbase", "serenedb"} {
-		if got, ok := addKBFilter(sql, engineName, kbs); ok {
-			t.Fatalf("%s accepted an unbalanced predicate: %q", engineName, got)
-		}
 	}
 }
 
@@ -309,13 +185,10 @@ func TestAddKBFilterNonASCIIIdentifiersDoNotOpenDollarQuotes(t *testing.T) {
 // identifier into SQL syntax that escapes the added predicate.
 func TestAddKBFilterRejectsBackticks(t *testing.T) {
 	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-	for _, engineName := range []string{"elasticsearch", "opensearch", "oceanbase", "seekdb"} {
+	for _, engineName := range []string{"elasticsearch", "opensearch"} {
 		if got, ok := addKBFilter("SELECT doc_id FROM t WHERE `order by` = 1", engineName, kbs); ok {
 			t.Fatalf("%s accepted backticks removed by its engine: %q", engineName, got)
 		}
-	}
-	if got, ok := addKBFilter("SELECT doc_id FROM t WHERE title = 'a`b'", "vastbase", kbs); !ok {
-		t.Fatalf("vastbase rejected a backtick inside a string: %q", got)
 	}
 }
 
@@ -334,28 +207,16 @@ func TestAddKBFilterScopesAfterElasticsearchPercentRemoval(t *testing.T) {
 }
 
 // A nested block comment can keep the added WHERE inside the server's comment
-// even though the scanner sees ORDER BY after the inner comment closes.
-func TestAddKBFilterRejectsNestedBlockCommentsOutsidePostgres(t *testing.T) {
+// even though the scanner sees ORDER BY after the inner comment closes. The
+// standard scanner dialect has no nested block comments, so every engine
+// refuses them.
+func TestAddKBFilterRejectsNestedBlockComments(t *testing.T) {
 	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
 	sql := "SELECT doc_id FROM t /* outer /* inner */ ORDER BY x */"
-	for _, engineName := range []string{"elasticsearch", "opensearch", "oceanbase", "seekdb"} {
+	for _, engineName := range []string{"elasticsearch", "opensearch"} {
 		if got, ok := addKBFilter(sql, engineName, kbs); ok {
 			t.Fatalf("%s accepted nested block comment: %q", engineName, got)
 		}
-	}
-}
-
-// TestAddKBFilterSupportsNestedBlockComments checks PostgreSQL nested block
-// comments are consumed exactly; the old scan stopped at the first "*/" and
-// then read the comment body as SQL.
-func TestAddKBFilterSupportsNestedBlockComments(t *testing.T) {
-	kbs := []*entity.Knowledgebase{{ID: scopeAllowedKB}}
-	got, ok := addKBFilter("SELECT doc_id FROM t /* a /* b */ c */ WHERE x=1", "vastbase", kbs)
-	if !ok {
-		t.Fatalf("expected ok=true")
-	}
-	if !strings.Contains(got, "WHERE (x=1) AND (kb_id = '"+scopeAllowedKB+"')") {
-		t.Fatalf("nested block comment mishandled, got:\n%s", got)
 	}
 }
 
@@ -550,9 +411,6 @@ func TestBuildChunkFetchSQLDialect(t *testing.T) {
 	for _, tc := range []struct {
 		engineName, sql, want string
 	}{
-		{"vastbase", "SELECT COUNT(*) FROM t WHERE title = $tag$where limit$tag$ ORDER BY n", "select doc_id, docnm_kwd from t where title = $tag$where limit$tag$ limit 20"},
-		{"serenedb", `SELECT COUNT(*) FROM t WHERE title = E'it\'s where limit' ORDER BY n`, `select doc_id, docnm_kwd from t where title = E'it\'s where limit' limit 20`},
-		{"oceanbase", "SELECT COUNT(*) FROM t WHERE x = 1 # comment", ""},
 		{"infinity", "SELECT COUNT(*) FROM t WHERE x = 1", "select doc_id, docnm from t where x = 1 limit 20"},
 	} {
 		t.Run(tc.engineName, func(t *testing.T) {

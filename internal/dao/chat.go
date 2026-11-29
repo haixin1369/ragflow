@@ -50,8 +50,8 @@ func (dao *ChatDAO) ListByResourceIDs(ctx context.Context, db *gorm.DB, resource
 			owner.nickname,
 			tenant.avatar as tenant_avatar
 		`).
-		Joins("LEFT JOIN user AS owner ON dialog.user_id = owner.id").
-		Joins("LEFT JOIN user AS tenant ON dialog.tenant_id = tenant.id").
+		Joins(`LEFT JOIN "user" AS owner ON dialog.user_id = owner.id`).
+		Joins(`LEFT JOIN "user" AS tenant ON dialog.tenant_id = tenant.id`).
 		Where("dialog.id IN ? AND dialog.status = ?", resourceIDs, "1")
 	if len(ownerIDs) > 0 {
 		query = query.Where("dialog.user_id IN ?", ownerIDs)

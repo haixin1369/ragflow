@@ -186,10 +186,10 @@ func (dao *UserTenantDAO) GetMembersByTenantID(ctx context.Context, db *gorm.DB,
 	var results []*TenantMemberItem
 	err := db.WithContext(ctx).Table("user_tenant").
 		Select("user_tenant.id, user_tenant.user_id, user_tenant.role, user_tenant.status, "+
-			"user.nickname, user.email, user.avatar, user.is_authenticated, "+
-			"user.status AS is_active, user.is_anonymous, user.is_superuser, "+
-			"DATE_FORMAT(user.update_date, '%Y-%m-%dT%H:%i:%s') AS update_date").
-		Joins("JOIN user ON user_tenant.user_id = user.id").
+			`"user".nickname, "user".email, "user".avatar, "user".is_authenticated, `+
+			`"user".status AS is_active, "user".is_anonymous, "user".is_superuser, `+
+			`to_char("user".update_date, 'YYYY-MM-DD"T"HH24:MI:SS') AS update_date`).
+		Joins(`JOIN "user" ON user_tenant.user_id = "user".id`).
 		Where("user_tenant.tenant_id = ? AND user_tenant.status IN ? AND user_tenant.role != ?",
 			tenantID, []string{
 				entity.TenantMembershipStatusJoined,
@@ -204,8 +204,8 @@ func (dao *UserTenantDAO) GetMembersByTenantID(ctx context.Context, db *gorm.DB,
 func (dao *UserTenantDAO) GetTenantsByUserID(ctx context.Context, db *gorm.DB, userID string) ([]*TenantInfoByUserID, error) {
 	var results []*TenantInfoByUserID
 	err := db.WithContext(ctx).Table("user_tenant").
-		Select("user_tenant.tenant_id, user_tenant.role, user_tenant.status, user.nickname, user.email, user.avatar, user.update_date").
-		Joins("JOIN user ON user_tenant.tenant_id = user.id").
+		Select(`user_tenant.tenant_id, user_tenant.role, user_tenant.status, "user".nickname, "user".email, "user".avatar, "user".update_date`).
+		Joins(`JOIN "user" ON user_tenant.tenant_id = "user".id`).
 		Where("user_tenant.user_id = ? AND user_tenant.status IN ?", userID, []string{
 			entity.TenantMembershipStatusJoined,
 			entity.TenantMembershipStatusInvited,

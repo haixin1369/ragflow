@@ -21,7 +21,7 @@ type IngestionTask struct {
 	UserID     string  `gorm:"column:user_id;size:32;not null;index:idx_ingestion_task_user_id" json:"user_id"`
 	DocumentID string  `gorm:"column:document_id;size:32;not null;uniqueIndex:idx_ingestion_task_document_id" json:"document_id"`
 	DatasetID  string  `gorm:"column:dataset_id;size:32;not null;index:idx_ingestion_task_dataset_status,priority:1" json:"dataset_id"`
-	Schema     JSONMap `gorm:"column:schema;type:longtext" json:"schema"`
+	Schema     JSONMap `gorm:"column:schema;type:text" json:"schema"`
 	Status     string  `gorm:"column:status;size:32;not null;index:idx_ingestion_task_dataset_status,priority:2;index:idx_ingestion_task_status" json:"status"`
 	// ComponentTotal is the number of components in the task's DSL graph.
 	// It is the authoritative denominator for progress percentage so the
@@ -48,7 +48,7 @@ type IngestionTaskLog struct {
 	ID            int     `gorm:"column:id;primaryKey;autoIncrement;index:idx_ingestion_task_log_pipeline_id,priority:2" json:"id"`
 	TaskID        string  `gorm:"column:task_id;size:32;not null;index" json:"task_id"`
 	PipelineLogID *string `gorm:"column:pipeline_log_id;size:32;index:idx_ingestion_task_log_pipeline_id,priority:1" json:"pipeline_log_id,omitempty"`
-	Checkpoint    JSONMap `gorm:"column:checkpoint;type:longtext;not null" json:"checkpoint"`
+	Checkpoint    JSONMap `gorm:"column:checkpoint;type:text;not null" json:"checkpoint"`
 	Phase         int     `gorm:"column:phase" json:"phase"`
 	EventType     int     `gorm:"column:event_type;not null;default:4" json:"event_type"`
 	Component     string  `gorm:"column:component;size:64;index" json:"component"`

@@ -63,8 +63,8 @@ func (dao *SearchDAO) ListByResourceIDs(ctx context.Context, db *gorm.DB, resour
 			owner.nickname,
 			tenant.avatar as tenant_avatar
 		`).
-		Joins("LEFT JOIN user AS owner ON search.user_id = owner.id").
-		Joins("LEFT JOIN user AS tenant ON search.tenant_id = tenant.id")
+		Joins(`LEFT JOIN "user" AS owner ON search.user_id = owner.id`).
+		Joins(`LEFT JOIN "user" AS tenant ON search.tenant_id = tenant.id`)
 
 	query = query.Where("search.id IN ? AND search.status = ?", resourceIDs, "1")
 	if len(ownerIDs) > 0 {
@@ -130,8 +130,8 @@ func (dao *SearchDAO) GetDetailByID(ctx context.Context, db *gorm.DB, searchID s
 			owner.nickname AS nickname,
 			tenant.avatar AS tenant_avatar
 		`).
-		Joins("LEFT JOIN user AS owner ON owner.id = search.user_id AND owner.status = ?", "1").
-		Joins("JOIN user AS tenant ON tenant.id = search.tenant_id AND tenant.status = ?", "1").
+		Joins(`LEFT JOIN "user" AS owner ON owner.id = search.user_id AND owner.status = ?`, "1").
+		Joins(`JOIN "user" AS tenant ON tenant.id = search.tenant_id AND tenant.status = ?`, "1").
 		Where("search.id = ? AND search.status = ?", searchID, "1").
 		Scan(&detail).Error
 	if err != nil {

@@ -164,7 +164,7 @@ func (c *Config) GetEnvironments() error {
 	docEngine := common.GetEnvSmall(common.EnvDocEngine)
 	if docEngine != "" {
 		switch docEngine {
-		case "infinity", "elasticsearch", "oceanbase", "opensearch", "seekdb", "vastbase":
+		case "infinity", "elasticsearch", "opensearch":
 			c.environments.DocumentEngineType = docEngine
 		default:
 			return fmt.Errorf("invalid doc engine: %s", docEngine)
@@ -175,7 +175,7 @@ func (c *Config) GetEnvironments() error {
 	databaseType := common.GetEnvSmall(common.EnvDBType)
 	if databaseType != "" {
 		switch databaseType {
-		case "mysql", "oceanbase", "vastbase":
+		case "postgres":
 			c.environments.DatabaseType = databaseType
 		default:
 			return fmt.Errorf("invalid database type: %s", databaseType)

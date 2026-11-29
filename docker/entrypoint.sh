@@ -43,15 +43,6 @@ done < "${TEMPLATE_FILE}"
 
 export LD_LIBRARY_PATH="/usr/lib/x86_64-linux-gnu/"
 
-if [[ "$mode" == "migrate" ]]; then
-    db_type="${DB_TYPE:-mysql}"
-    db_type="${db_type,,}"
-    if [[ "$db_type" == "gaussdb" || "$db_type" == "gauss" ]]; then
-        echo "Skipping MySQL-specific model provider table migrations for DB_TYPE=${DB_TYPE:-mysql}."
-        exit 0
-    fi
-fi
-
 if [[ "$mode" == "api" || "$mode" == "standalone" ]]; then
     echo "Starting nginx..."
     sed -i "s|http://127.0.0.1:9381|http://${RAGFLOW_ADMIN_HOST:-127.0.0.1}:${RAGFLOW_ADMIN_HTTP_PORT:-9381}|g" /etc/nginx/conf.d/ragflow.conf

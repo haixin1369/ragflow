@@ -26,9 +26,9 @@ type FileCommit struct {
 	Message   string  `gorm:"column:message;size:512;not null;default:''" json:"message"`
 	AuthorID  string  `gorm:"column:author_id;size:32;not null;index" json:"author_id"`
 	FileCount int     `gorm:"column:file_count;default:0" json:"file_count"`
-	TreeState *string `gorm:"column:tree_state;type:longtext" json:"tree_state,omitempty"`
+	TreeState *string `gorm:"column:tree_state;type:text" json:"tree_state,omitempty"`
 	Title     *string `gorm:"column:title;size:255" json:"title,omitempty"`
-	Comments  *string `gorm:"column:comments;type:longtext" json:"comments,omitempty"`
+	Comments  *string `gorm:"column:comments;type:text" json:"comments,omitempty"`
 	BaseModel
 }
 
@@ -56,7 +56,7 @@ type FileCommitItem struct {
 	NewLocation          *string `gorm:"column:new_location;size:255" json:"new_location,omitempty"`
 	OldName              *string `gorm:"column:old_name;size:255" json:"old_name,omitempty"`
 	NewName              *string `gorm:"column:new_name;size:255" json:"new_name,omitempty"`
-	Diff                 *string `gorm:"column:diff;type:longtext" json:"diff,omitempty"`
+	Diff                 *string `gorm:"column:diff;type:text" json:"diff,omitempty"`
 	ContentAfterStorage  *string `gorm:"column:content_after_storage;size:16;index" json:"content_after_storage,omitempty"`
 	ContentAfterLocation *string `gorm:"column:content_after_location;size:512" json:"content_after_location,omitempty"`
 	SlugKwd              *string `gorm:"column:slug_kwd;size:512;index" json:"slug_kwd,omitempty"`

@@ -24,8 +24,8 @@ type Chat struct {
 	UserID      string  `gorm:"column:user_id;size:32;not null;default:'';index" json:"user_id"`
 	TenantID    string  `gorm:"column:tenant_id;size:32;not null;index" json:"tenant_id"`
 	Name        *string `gorm:"column:name;size:255;index" json:"name,omitempty"`
-	Description *string `gorm:"column:description;type:longtext" json:"description,omitempty"`
-	Icon        *string `gorm:"column:icon;type:longtext" json:"icon,omitempty"`
+	Description *string `gorm:"column:description;type:text" json:"description,omitempty"`
+	Icon        *string `gorm:"column:icon;type:text" json:"icon,omitempty"`
 	Language    *string `gorm:"column:language;size:32;index" json:"language,omitempty"`
 	LLMID       string  `gorm:"column:llm_id;size:128;not null" json:"llm_id"`
 	TenantLLMID *string `gorm:"column:tenant_llm_id;size:35;index" json:"tenant_llm_id,omitempty"`
@@ -33,14 +33,14 @@ type Chat struct {
 	// requested decision_id, so a later rename of the model value does not
 	// silently point this chat at a different model.
 	TenantDecisionID *string `gorm:"column:tenant_decision_id;size:35;index" json:"tenant_decision_id,omitempty"`
-	LLMSetting       JSONMap `gorm:"column:llm_setting;type:longtext;not null" json:"llm_setting"`
+	LLMSetting       JSONMap `gorm:"column:llm_setting;type:text;not null" json:"llm_setting"`
 	// DecisionID overrides the tenant's default decision model for this
 	// conversation. Nullable and empty by default: empty means "inherit the
 	// tenant default", which is what almost every chat wants.
 	DecisionID     *string  `gorm:"column:decision_id;size:256" json:"decision_id,omitempty"`
 	PromptType     string   `gorm:"column:prompt_type;size:16;not null;default:'simple';index" json:"prompt_type"`
-	PromptConfig   JSONMap  `gorm:"column:prompt_config;type:longtext;not null" json:"prompt_config"`
-	MetaDataFilter *JSONMap `gorm:"column:meta_data_filter;type:longtext" json:"meta_data_filter,omitempty"`
+	PromptConfig   JSONMap  `gorm:"column:prompt_config;type:text;not null" json:"prompt_config"`
+	MetaDataFilter *JSONMap `gorm:"column:meta_data_filter;type:text" json:"meta_data_filter,omitempty"`
 	// NOTE: No `default:` GORM tags here. The service layer (chat.go Create)
 	// supplies sensible defaults (0.1 / 0.3 / 6 / 64 / 1024 / "1") when a field is
 	// omitted, and honors an explicitly provided zero value. A GORM `default:`
@@ -60,7 +60,7 @@ type Chat struct {
 	DoRefer                string    `gorm:"column:do_refer;size:1;not null" json:"do_refer"`
 	RerankID               string    `gorm:"column:rerank_id;size:128;not null;default:''" json:"rerank_id"`
 	TenantRerankID         *string   `gorm:"column:tenant_rerank_id;size:35;index" json:"tenant_rerank_id,omitempty"`
-	KBIDs                  JSONSlice `gorm:"column:kb_ids;type:longtext;not null" json:"kb_ids"`
+	KBIDs                  JSONSlice `gorm:"column:kb_ids;type:text;not null" json:"kb_ids"`
 	Status                 *string   `gorm:"column:status;size:1;index" json:"status,omitempty"`
 	OperatorPermission     int32     `gorm:"-" json:"operator_permission,omitempty"`
 	BaseModel

@@ -271,8 +271,8 @@ func (dao *KnowledgebaseDAO) ListByQuery(ctx context.Context, query *gorm.DB, ow
 		knowledgebase.pagerank, knowledgebase.embd_id,
 		knowledgebase.tenant_embd_id, knowledgebase.pipeline_id, knowledgebase.pipeline_version_id,
 		owner.nickname, tenant.avatar as tenant_avatar, knowledgebase.update_time`).
-		Joins("LEFT JOIN user AS owner ON knowledgebase.user_id = owner.id").
-		Joins("LEFT JOIN user AS tenant ON knowledgebase.tenant_id = tenant.id").
+		Joins(`LEFT JOIN "user" AS owner ON knowledgebase.user_id = owner.id`).
+		Joins(`LEFT JOIN "user" AS tenant ON knowledgebase.tenant_id = tenant.id`).
 		Where("knowledgebase.status = ?", string(entity.StatusValid))
 
 	if len(ownerIDs) > 0 {
@@ -325,7 +325,7 @@ func (dao *KnowledgebaseDAO) GetOwnerFilterByResourceIDs(ctx context.Context, db
 
 	err := db.WithContext(ctx).Model(&entity.Knowledgebase{}).
 		Select("knowledgebase.user_id as id, owner.nickname as label, COUNT(knowledgebase.id) as count").
-		Joins("LEFT JOIN user AS owner ON knowledgebase.user_id = owner.id").
+		Joins(`LEFT JOIN "user" AS owner ON knowledgebase.user_id = owner.id`).
 		Where("knowledgebase.id IN ? AND knowledgebase.status = ?", resourceIDs, string(entity.StatusValid)).
 		Group("knowledgebase.user_id, owner.nickname").
 		Scan(&owners).Error

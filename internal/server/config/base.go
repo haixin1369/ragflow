@@ -22,7 +22,7 @@ type Config struct {
 	serverNames             map[string]string
 	general                 GeneralConfig
 	generalStorageEngineSet bool
-	database                DatabaseConfig
+	database                PostgresConfig
 	docEngine               DocEngineConfig
 	storageEngine           StorageConfig
 	cacheEngine             CacheEngineConfig

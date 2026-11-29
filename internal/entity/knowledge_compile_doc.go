@@ -70,8 +70,8 @@ type KnowledgeCompileEntry struct {
 	DocID         string   `gorm:"column:doc_id;size:64;not null" json:"doc_id"`
 	QueuePosition int64    `gorm:"column:queue_position;not null;index:,composite:queue,priority:2" json:"queue_position"`
 	EventType     string   `gorm:"column:event_type;size:32;not null" json:"event_type"`
-	Variants      []string `gorm:"column:variants;type:longtext;serializer:json" json:"variants,omitempty"`
-	TaskTypes     []string `gorm:"column:task_types;type:longtext;serializer:json" json:"task_types,omitempty"`
+	Variants      []string `gorm:"column:variants;type:text;serializer:json" json:"variants,omitempty"`
+	TaskTypes     []string `gorm:"column:task_types;type:text;serializer:json" json:"task_types,omitempty"`
 }
 
 type KnowledgeCompileBacklog struct {

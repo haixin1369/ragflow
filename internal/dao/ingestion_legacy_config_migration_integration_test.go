@@ -12,14 +12,13 @@ import (
 )
 
 // TestMigrateIngestionLegacyConfigs_Integration runs the legacy ingestion
-// migration against real MySQL. The SQLite unit tests cannot catch dialect
+// migration against real PostgreSQL. The SQLite unit tests cannot catch dialect
 // differences in the JSON columns or the per-batch transactions, so this seeds
 // one row per table and verifies the same shape the unit tests expect.
 //
 // Run with:
 //
-//	RAGFLOW_TEST_MYSQL_DSN='root:infini_rag_flow@tcp(127.0.0.1:3306)/ragflow_test?charset=utf8mb4&parseTime=True&loc=Local' \
-//	  bash build.sh --test-integration ./internal/dao/...
+//	TEST_PG_HOST=127.0.0.1 bash build.sh --test-integration ./internal/dao/...
 func TestMigrateIngestionLegacyConfigs_Integration(t *testing.T) {
 	db := openMigrationTestDB(t)
 	ctx := context.Background()
@@ -189,7 +188,7 @@ func TestMigrateIngestionLegacyConfigs_Integration(t *testing.T) {
 	}
 
 	// The marker makes the second run a no-op; clearing it proves the
-	// converters themselves are idempotent on MySQL.
+	// converters themselves are idempotent on PostgreSQL.
 	before := encodeIngestionConfig(t, readLegacyParserConfig(t, db, "knowledgebase", "kb-legacy"))
 	if err := setDatabaseMigrationVersion(ctx, db, "v1.0.0.1"); err != nil {
 		t.Fatalf("reset version: %v", err)

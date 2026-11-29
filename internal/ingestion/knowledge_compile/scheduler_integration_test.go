@@ -9,23 +9,58 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
 
 	"ragflow/internal/entity"
+	"ragflow/internal/server/config"
 
-	"gorm.io/driver/mysql"
+	_ "github.com/lib/pq"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
-func TestMySQLSchedulerQueues_Integration(t *testing.T) {
-	dsn := os.Getenv("RAGFLOW_TEST_MYSQL_DSN")
-	if dsn == "" {
-		t.Skip("RAGFLOW_TEST_MYSQL_DSN unset: requires an empty MySQL test database")
+func integrationPGConfig(t *testing.T) config.PostgresConfig {
+	t.Helper()
+	host := os.Getenv("TEST_PG_HOST")
+	if host == "" {
+		t.Skip("TEST_PG_HOST unset: requires an empty PostgreSQL test database")
 	}
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	port := 5432
+	if raw := os.Getenv("TEST_PG_PORT"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil {
+			t.Fatalf("invalid TEST_PG_PORT %q: %v", raw, err)
+		}
+		port = parsed
+	}
+	cfg := config.PostgresConfig{
+		Host:         host,
+		Port:         port,
+		User:         "postgres",
+		Password:     "infini_rag_flow",
+		DatabaseName: "ragflow_test",
+	}
+	if v := os.Getenv("TEST_PG_USER"); v != "" {
+		cfg.User = v
+	}
+	if v := os.Getenv("TEST_PG_PASSWORD"); v != "" {
+		cfg.Password = v
+	}
+	if v := os.Getenv("TEST_PG_NAME"); v != "" {
+		cfg.DatabaseName = v
+	}
+	return cfg
+}
+
+func TestPGSchedulerQueues_Integration(t *testing.T) {
+	pc := integrationPGConfig(t)
+	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		pc.Host, pc.Port, pc.User, pc.Password, pc.DatabaseName)
+	db, err := gorm.Open(postgres.New(postgres.Config{DriverName: "postgres", DSN: dsn}), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +97,7 @@ func TestMySQLSchedulerQueues_Integration(t *testing.T) {
 	if _, _, err := s.findClaimableID(t.Context(), dryRun, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("MySQL candidate query: %s", sqlLog.String())
+	t.Logf("candidate query: %s", sqlLog.String())
 
 	const publishers = 4
 	const eventsPerPublisher = 16

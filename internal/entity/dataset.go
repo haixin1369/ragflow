@@ -103,12 +103,12 @@ const (
 // Knowledgebase represents the knowledge base model
 type Knowledgebase struct {
 	ID           string  `gorm:"column:id;primaryKey;size:32" json:"id"`
-	Avatar       *string `gorm:"column:avatar;type:longtext" json:"avatar,omitempty"`
+	Avatar       *string `gorm:"column:avatar;type:text" json:"avatar,omitempty"`
 	UserID       string  `gorm:"column:user_id;size:32;not null;default:'';index" json:"user_id"`
 	TenantID     string  `gorm:"column:tenant_id;size:32;not null;index" json:"tenant_id"`
 	Name         string  `gorm:"column:name;size:128;not null;index" json:"name"`
 	Language     *string `gorm:"column:language;size:32;index;default:'English'" json:"language,omitempty"`
-	Description  *string `gorm:"column:description;type:longtext" json:"description,omitempty"`
+	Description  *string `gorm:"column:description;type:text" json:"description,omitempty"`
 	EmbdID       string  `gorm:"column:embd_id;size:128;not null;index" json:"embd_id"`
 	TenantEmbdID *string `gorm:"column:tenant_embd_id;size:35;index" json:"tenant_embd_id,omitempty"`
 	Permission   string  `gorm:"column:permission;size:16;not null;default:me;index" json:"permission"`
@@ -130,9 +130,9 @@ type Knowledgebase struct {
 	GraphragTaskID         *string    `gorm:"column:graphrag_task_id;size:32;index" json:"graphrag_task_id,omitempty"`
 	GraphragTaskFinishAt   *time.Time `gorm:"column:graphrag_task_finish_at" json:"graphrag_task_finish_at,omitempty"`
 	RaptorTaskID           *string    `gorm:"column:raptor_task_id;size:32;index" json:"raptor_task_id,omitempty"`
-	RaptorTaskFinishAt     *time.Time `gorm:"column:raptor_task_finish_at;type:datetime" json:"raptor_task_finish_at,omitempty"`
+	RaptorTaskFinishAt     *time.Time `gorm:"column:raptor_task_finish_at" json:"raptor_task_finish_at,omitempty"`
 	MindmapTaskID          *string    `gorm:"column:mindmap_task_id;size:32;index" json:"mindmap_task_id,omitempty"`
-	MindmapTaskFinishAt    *time.Time `gorm:"column:mindmap_task_finish_at;type:datetime" json:"mindmap_task_finish_at,omitempty"`
+	MindmapTaskFinishAt    *time.Time `gorm:"column:mindmap_task_finish_at" json:"mindmap_task_finish_at,omitempty"`
 	WikiTaskID             *string    `gorm:"column:wiki_task_id;size:32;index" json:"wiki_task_id,omitempty"`
 	WikiTaskFinishAt       *time.Time `gorm:"column:wiki_task_finish_at" json:"wiki_task_finish_at,omitempty"`
 	SkillTaskID            *string    `gorm:"column:skill_task_id;size:32;index" json:"skill_task_id,omitempty"`

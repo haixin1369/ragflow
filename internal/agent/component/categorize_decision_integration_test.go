@@ -14,7 +14,8 @@ import (
 	"ragflow/internal/entity"
 	"ragflow/internal/server"
 
-	"gorm.io/driver/mysql"
+	_ "github.com/lib/pq"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -35,10 +36,10 @@ func TestCategorizeDecisionConfiguredModel(t *testing.T) {
 		t.Fatal("load service configuration:", err)
 	}
 	dao.GetModelProviderManager()
-	cfg := server.GetConfig().GetMySQLConfig()
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=%s&parseTime=True&timeout=10s", cfg.User, cfg.Password, cfg.Host, cfg.Port, cfg.DatabaseName, cfg.Charset)
+	cfg := server.GetConfig().GetPostgresConfig()
+	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable", cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.DatabaseName)
 	// Open a connection directly: InitDB also performs migrations and seeding.
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(postgres.New(postgres.Config{DriverName: "postgres", DSN: dsn}), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatal("connect to configured database:", err)
 	}

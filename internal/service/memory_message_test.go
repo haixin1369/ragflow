@@ -319,10 +319,10 @@ func TestListMemoryFiltersKeepsCanonicalFacetOrder(t *testing.T) {
 	}
 }
 
-// TestForgetMessageKeepsCompanionFieldForNonOceanBaseEngines pins the
-// forget_at companion column behavior for engines that store it as a plain
-// nullable field.
-func TestForgetMessageKeepsCompanionFieldForNonOceanBaseEngines(t *testing.T) {
+// TestForgetMessageStampsCompanionField pins the forget_at companion column:
+// forget_at_flt is always written alongside the wall-clock string, whatever
+// the doc engine is.
+func TestForgetMessageStampsCompanionField(t *testing.T) {
 	setupMemoryMessageTestDB(t)
 
 	// Pin the clock to a fixed instant in a fixed non-UTC location so the
@@ -345,19 +345,9 @@ func TestForgetMessageKeepsCompanionFieldForNonOceanBaseEngines(t *testing.T) {
 		t.Fatalf("seed memory: %v", err)
 	}
 
-	for _, test := range []struct {
-		engineType            string
-		wantForgetAtCompanion bool
-	}{
-		{engineType: "elasticsearch", wantForgetAtCompanion: true},
-		{engineType: "infinity", wantForgetAtCompanion: true},
-		{engineType: "oceanbase", wantForgetAtCompanion: false},
-		{engineType: "seekdb", wantForgetAtCompanion: false},
-		// Vastbase memory tables carry forget_at but no forget_at_flt column.
-		{engineType: "vastbase", wantForgetAtCompanion: false},
-	} {
-		t.Run(test.engineType, func(t *testing.T) {
-			docEngine := &memoryMessageDocEngine{engineType: test.engineType}
+	for _, engineType := range []string{"elasticsearch", "infinity"} {
+		t.Run(engineType, func(t *testing.T) {
+			docEngine := &memoryMessageDocEngine{engineType: engineType}
 			service := NewMemoryService(dao.DB, engine.Get())
 			service.docEngine = docEngine
 
@@ -378,10 +368,10 @@ func TestForgetMessageKeepsCompanionFieldForNonOceanBaseEngines(t *testing.T) {
 				t.Fatalf("forget_at = %q, want server-local wall clock %q", forgetAt, want)
 			}
 			companion, hasCompanion := docEngine.updateValue["forget_at_flt"]
-			if hasCompanion != test.wantForgetAtCompanion {
-				t.Fatalf("forget_at_flt present = %t, want %t", hasCompanion, test.wantForgetAtCompanion)
+			if !hasCompanion {
+				t.Fatal("forget_at_flt missing; the companion column is always written")
 			}
-			if hasCompanion && companion != pinned.UnixMilli() {
+			if companion != pinned.UnixMilli() {
 				t.Fatalf("forget_at_flt = %v, want Unix milliseconds of the stamped instant %d", companion, pinned.UnixMilli())
 			}
 		})

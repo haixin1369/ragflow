@@ -5,7 +5,7 @@ services:
 
   ragflow-cpu:
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
         required: false
     profiles:

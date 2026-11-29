@@ -122,7 +122,7 @@ func (dao *MCPServerDAO) ListMCPServers(ctx context.Context, db *gorm.DB, tenant
 		}
 		query = query.Offset(start).Limit(stop - start)
 	}
-	query = query.Joins("LEFT JOIN user AS owner ON mcp_server.user_id = owner.id").
+	query = query.Joins(`LEFT JOIN "user" AS owner ON mcp_server.user_id = owner.id`).
 		Select("mcp_server.id, mcp_server.user_id, mcp_server.tenant_id, mcp_server.name, mcp_server.server_type, mcp_server.url, mcp_server.description, mcp_server.variables, mcp_server.create_date, mcp_server.update_date, owner.nickname")
 	var servers []*MCPServerListRow
 	if err := query.Find(&servers).Error; err != nil {

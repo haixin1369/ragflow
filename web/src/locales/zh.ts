@@ -77,6 +77,7 @@ export default {
       seeAll: '查看全部',
       owner: '所有者',
       running: '运行中...',
+      automatic: '自动',
     },
     login: {
       loginTitle: '登录账户',
@@ -657,7 +658,7 @@ export default {
       action: '操作',
       parsingStatus: '解析状态',
       parsingStatusTip:
-        '文本解析的时间取决于诸多因素。如果开启了 Graph、RAPTOR、自动问题提取、自动关键词提取等功能，时间会更长。如果解析进度条长时间不更新，也可以参考这两条 FAQ：https://ragflow.io/docs/dev/faq#why-does-my-document-parsing-stall-at-under-one-percent。',
+        '文本解析的时间取决于诸多因素。如果开启了 Graph、RAPTOR、自动问题提取、自动关键词提取等功能，时间会更长。',
       processBeginAt: '开始于',
       processDuration: '持续时间',
       progressMsg: '进度',
@@ -707,7 +708,7 @@ export default {
       pageRangeToInvalid: '结束页码必须为不小于起始页码的整数',
       layoutRecognize: 'PDF解析器',
       layoutRecognizeTip:
-        '使用视觉模型进行 PDF 布局分析，以更好地识别文档结构，找到标题、文本块、图像和表格的位置。 如果选择 Naive 选项，则只能获取 PDF 的纯文本。请注意该功能只适用于 PDF 文档，对其他文档不生效。欲了解更多信息，请参阅 https://ragflow.io/docs/dataset_configuration#document-parsing-configuration。',
+        '使用视觉模型进行 PDF 布局分析，以更好地识别文档结构，找到标题、文本块、图像和表格的位置。 如果选择 Naive 选项，则只能获取 PDF 的纯文本。请注意该功能只适用于 PDF 文档，对其他文档不生效。',
       addPage: '新增页面',
       greaterThan: '当前值必须大于起始值！',
       greaterThanPrevious: '当前值必须大于之前的值！',
@@ -737,9 +738,9 @@ export default {
       delimiterPreviewCount: '（{{count}}）',
 
       autoKeywords: '自动关键词提取数',
-      autoKeywordsTip: `自动为每个文本块中提取 N 个关键词，用以提升查询精度。请注意：该功能采用在“配置”中指定的索引模型提取关键词，因此也会产生更多 Token 消耗。另外，你也可以手动更新生成的关键词。详情请见 https://ragflow.io/docs/dataset_configuration#content-enhancement-configuration。`,
+      autoKeywordsTip: `自动为每个文本块中提取 N 个关键词，用以提升查询精度。请注意：该功能采用在“配置”中指定的索引模型提取关键词，因此也会产生更多 Token 消耗。另外，你也可以手动更新生成的关键词。`,
       autoQuestions: '自动问题提取数',
-      autoQuestionsTip: `利用在“配置”中指定的索引模型 对知识库的每个文本块提取 N 个问题以提高其排名得分。请注意，开启后将消耗额外的 Token。您可以在块列表中查看、编辑结果。如果自动问题提取发生错误，不会妨碍整个分块过程，只会将空结果添加到原始文本块。详情请见 https://ragflow.io/docs/dataset_configuration#content-enhancement-configuration。`,
+      autoQuestionsTip: `利用在“配置”中指定的索引模型 对知识库的每个文本块提取 N 个问题以提高其排名得分。请注意，开启后将消耗额外的 Token。您可以在块列表中查看、编辑结果。如果自动问题提取发生错误，不会妨碍整个分块过程，只会将空结果添加到原始文本块。`,
       autoTags: '自动标签提取数',
       redo: '是否清空已有 {{chunkNum}}个 Chunk？',
       setMetaData: '设置元数据',
@@ -774,18 +775,26 @@ export default {
       lastWeek: '较上周',
       builtInSuffix: '内置',
       builtinPipelineDescriptions: {
-        general: '此模板采用通用切分逻辑，按照 token 数量对解析后的文件进行切片，适用于不依赖特定结构模式的各类文档。',
+        general:
+          '此模板采用通用切分逻辑，按照 token 数量对解析后的文件进行切片，适用于不依赖特定结构模式的各类文档。',
         qa: '此模板将解析后的文件按问答对进行切片，适用于以问答形式组织的文档类型，如常见问题页面、采访记录以及以问答格式组织的知识库。',
         book: '此模板将解析后的文件按书籍结构进行切片，适用于具有清晰章节层级的文档类型，如书籍、长篇手稿、文学作品及其他按章节组织的文本。',
         laws: '此模板将解析后的文件按法律条文结构进行切片，适用于具有清晰条、款、项层级的文档类型，如法律、法规、司法解释、合规制度及其他法律文本。',
-        manual: '此模板将解析后的文件按手册结构进行切片，适用于具有清晰章节层级和操作说明的文档类型，如产品手册、用户指南、安装说明和技术文档。',
-        paper: '此模板将解析后的文件按论文结构进行切片，适用于具有清晰章节和学术结构的文档类型，如学术论文、研究文章、会议论文和技术研究报告。',
-        presentation: '此模板将解析后的幻灯片内容进行切片，适用于演示文稿文件，如PowerPoint幻灯片、Keynote文件以及按幻灯片组织的讲座材料。',
-        picture: '此模板通过OCR从图片中提取文本，并使用视觉模型描述视频内容。支持 .jpg、.png、.gif 图片格式和 .mp4、.avi、.mkv 视频格式。',
-        audio: '此模板使用语音转文本模型将音频文件转录为文本。支持 .wav、.mp3、.aac、.flac、.ogg 及其他常见音频格式。',
-        email: '此模板解析电子邮件文件，提取标题、正文内容和附件。适用于 .eml 和 .msg 文件。',
+        manual:
+          '此模板将解析后的文件按手册结构进行切片，适用于具有清晰章节层级和操作说明的文档类型，如产品手册、用户指南、安装说明和技术文档。',
+        paper:
+          '此模板将解析后的文件按论文结构进行切片，适用于具有清晰章节和学术结构的文档类型，如学术论文、研究文章、会议论文和技术研究报告。',
+        presentation:
+          '此模板将解析后的幻灯片内容进行切片，适用于演示文稿文件，如PowerPoint幻灯片、Keynote文件以及按幻灯片组织的讲座材料。',
+        picture:
+          '此模板通过OCR从图片中提取文本，并使用视觉模型描述视频内容。支持 .jpg、.png、.gif 图片格式和 .mp4、.avi、.mkv 视频格式。',
+        audio:
+          '此模板使用语音转文本模型将音频文件转录为文本。支持 .wav、.mp3、.aac、.flac、.ogg 及其他常见音频格式。',
+        email:
+          '此模板解析电子邮件文件，提取标题、正文内容和附件。适用于 .eml 和 .msg 文件。',
         one: '此模板将解析后的文件作为一个完整片段处理，不再进一步切分，适用于篇幅较短、内容连贯性较强，或需要保留全文上下文的文档。',
-        table: '此模板从解析后的文档中提取并切片表格，适用于电子表格、财务报告、统计文档以及其他以表格形式组织的内容。',
+        table:
+          '此模板从解析后的文档中提取并切片表格，适用于电子表格、财务报告、统计文档以及其他以表格形式组织的内容。',
       },
       builtInBadge: '内置',
       parserNames: {
@@ -1031,7 +1040,7 @@ export default {
 `,
       useRaptor: '使用召回增强 RAPTOR 策略',
       useRaptorTip:
-        'RAPTOR 常应用于复杂的多跳问答任务。如需打开，请跳转至知识库的文件页面，点击生成 > RAPTOR 开启。详见: https://ragflow.io/docs/knowledge_compilation/built_in_templates_and_dedicated_configuration#tree。',
+        'RAPTOR 常应用于复杂的多跳问答任务。如需打开，请跳转至知识库的文件页面，点击生成 > RAPTOR 开启。',
       prompt: '提示词',
       promptMessage: '提示词是必填项',
       promptText: `请在不编造事实、不改变数字的前提下总结以下段落。
@@ -1069,7 +1078,7 @@ export default {
       createTemplate: '创建模板',
       scopeFile: '文件',
       pageRank: '页面排名',
-      pageRankTip: `知识库检索时，你可以为特定知识库设置较高的 PageRank 分数，该知识库中匹配文本块的混合相似度得分会自动叠加 PageRank 分数，从而提升排序权重。详见 https://ragflow.io/docs/dataset_configuration#basic-information。`,
+      pageRankTip: `知识库检索时，你可以为特定知识库设置较高的 PageRank 分数，该知识库中匹配文本块的混合相似度得分会自动叠加 PageRank 分数，从而提升排序权重。`,
       tagName: '标签',
       tagMessage: '请选择标签',
       frequency: '频次',
@@ -1090,13 +1099,12 @@ export default {
       <li>在给知识库文本块批量打标签之前，需要先生成标签集作为样本。 </li>
       <li>自动关键词提取功能中的关键词由 LLM 生成，此过程相对耗时，并且会产生一定的 Token 消耗。 </li>
       </ul>
-      <p> 详见：https://ragflow.io/docs/dataset_configuration#basic-information </p>
       `,
       tags: '标签',
       addTag: '增加标签',
       useGraphRag: '提取 Graph',
       useGraphRagTip:
-        '基于知识库内所有切好的文本块构建 Graph，用以提升多跳和复杂问题回答的正确率。请注意：构建 Graph 将消耗大量 Token 和时间。详见 https://ragflow.io/docs/knowledge_compilation/built_in_templates_and_dedicated_configuration#graph。',
+        '基于知识库内所有切好的文本块构建 Graph，用以提升多跳和复杂问题回答的正确率。请注意：构建 Graph 将消耗大量 Token 和时间。',
       graphRagMethod: '方法',
       graphRagMethodTip: `Light：Entities 和 Relations 提取提示来自 GitHub - HKUDS/LightRAG：“LightRAG：简单快速的检索增强生成”<br>
 General：Entities 和 Relations 提取提示来自 GitHub - microsoft/graphrag：基于图的模块化检索增强生成 (RAG) 系统<br>
@@ -1221,7 +1229,7 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       variable: '变量',
       variableTip: `你可以通过对话 API，并配合变量设置来动态调整大模型的系统提示词。
       {knowledge}为系统预留变量，代表从指定知识库召回的文本块。
-      “系统提示词”中的所有变量都必须用大括号{}括起来。详见 https://ragflow.io/docs/chat_configuration#system-prompt。`,
+      “系统提示词”中的所有变量都必须用大括号{}括起来。`,
       add: '新增',
       key: '关键字',
       variableKeyMessage: '请输入变量 key',
@@ -3439,7 +3447,7 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       userPrompt: '用户提示词',
       tagFile: '标签文件',
       tagFileTip:
-        '根据所选标签文件，为每个文本块自动提取最多 N 个相关标签，以提高检索准确性。标签文件支持 XLSX、XLS、CSV、TXT 格式，每行包含文本和标签两列，多个标签用英文逗号分隔，无需表头。标签提取可能产生额外的 Token 消耗。提取失败时，原始文本块仍会保留。详情请见 https://ragflow.io/docs/dataset_configuration#content-enhancement-configuration。',
+        '根据所选标签文件，为每个文本块自动提取最多 N 个相关标签，以提高检索准确性。标签文件支持 XLSX、XLS、CSV、TXT 格式，每行包含文本和标签两列，多个标签用英文逗号分隔，无需表头。标签提取可能产生额外的 Token 消耗。提取失败时，原始文本块仍会保留。',
       prompt: '提示词',
       promptMessage: '提示词是必填项',
       promptTip:
@@ -3604,6 +3612,7 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       extractor: '抽取器',
       extractorDescription:
         '使用 LLM 从文档块（例如摘要、分类等）中提取结构化见解。',
+      chunker: '分块器',
       compiler: '编译器',
       compilerDescription: '使用知识编译模板将文档块编译为知识工件。',
       outputFormat: '输出格式',
@@ -3627,8 +3636,9 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       rule: '规则',
       addRule: '增加规则',
       addRegularExpressions: '增加正则表达式',
-      // group: '聚合',
-      // hierarchy: '层次结构',
+      group: '分组',
+      hierarchy: '层级',
+      invalidRegularExpression: '必须是有效的正则表达式',
       regularExpressions: '正则表达式',
       overlappedPercent: '重叠比例（%）',
       searchMethod: '搜索方法',

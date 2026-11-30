@@ -78,9 +78,10 @@ export const changeLanguageAsync = async (
 };
 
 export const initLanguage = async (): Promise<void> => {
-  const currentLng = storage.getLanguage() || DEFAULT_LANGUAGE_CODE;
-
-  await changeLanguageAsync(currentLng);
+  // Product default is Simplified Chinese and language switching is currently
+  // disabled, so always start from the configured default instead of honoring
+  // stale localStorage values (e.g. 'en' left by older builds).
+  await changeLanguageAsync(DEFAULT_LANGUAGE_CODE);
 };
 
 export default i18n;

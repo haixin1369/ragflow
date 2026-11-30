@@ -1,6 +1,7 @@
 import { IRagNode } from '@/interfaces/database/agent';
 import { NodeProps, Position } from '@xyflow/react';
 import { PropsWithChildren, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { NodeHandleId, Operator } from '../../constant';
 import OperatorIcon from '@/components/operator-icon';
 import { LabelCard } from './card';
@@ -17,6 +18,7 @@ function InnerChunkerNode({
   isConnectable = true,
   selected,
 }: RagNodeProps) {
+  const { t } = useTranslation();
   return (
     <ToolBar
       selected={selected}
@@ -45,7 +47,7 @@ function InnerChunkerNode({
         ></CommonHandle>
         <NodeHeader
           id={id}
-          name={'Chunker'}
+          name={t('flow.chunker')}
           label={data.label}
           icon={<OperatorIcon name={data.label as Operator}></OperatorIcon>}
         ></NodeHeader>

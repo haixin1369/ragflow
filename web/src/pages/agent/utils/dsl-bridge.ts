@@ -32,6 +32,7 @@ import { Edge } from '@xyflow/react';
 
 import { EmptyDsl, Operator } from '@/constants/agent';
 import { FileType } from '@/constants/file';
+import i18n from '@/locales/config';
 import {
   DSL,
   DSLComponents,
@@ -40,12 +41,34 @@ import {
   RAGFlowNodeType,
 } from '@/interfaces/database/agent';
 import { DataflowEmptyDsl } from '@/pages/agent/empty-dsl';
+import lowerFirst from 'lodash/lowerFirst';
 import omit from 'lodash/omit';
 
 import { buildDslComponentsByGraph, buildDslGlobalVariables } from '../utils';
 
 const LEGACY_ITERATION_NODE_TYPE = 'group';
 const ITERATION_NODE_TYPE = 'iterationNode';
+
+/**
+ * Backend pipeline DSL ships English node names ("File", "Title Chunker",
+ * ...). The canvas header, node card and form sheet render `data.name`
+ * verbatim, so rewrite each name with the same `flow.*` keys the
+ * interactive canvas uses (useGetNodeName). Unknown labels keep the
+ * original name.
+ */
+export const localizePipelineNodeNames = (
+  nodes: RAGFlowNodeType[],
+): RAGFlowNodeType[] =>
+  nodes.map((node) => ({
+    ...node,
+    data: {
+      ...node.data,
+      name:
+        i18n.t(`flow.${lowerFirst(String(node.data?.label ?? ''))}`, {
+          defaultValue: node.data?.name ?? '',
+        }) || node.data?.name,
+    },
+  }));
 
 function stripMarkdownTocOption(node: RAGFlowNodeType): RAGFlowNodeType {
   const form = node.data?.form;
@@ -83,8 +106,18 @@ const normalizeGraphNodes = (nodes: RAGFlowNodeType[]): RAGFlowNodeType[] =>
 // ─── Public API ─────────────────────────────────────────────────────────
 
 /** Initial empty DSL for a new canvas. `isAgent` picks agent vs dataflow seed. */
-export const initialEmptyDsl = (isAgent: boolean): DSL =>
-  isAgent ? (EmptyDsl as unknown as DSL) : (DataflowEmptyDsl as unknown as DSL);
+export const initialEmptyDsl = (isAgent: boolean): DSL => {
+  if (isAgent) {
+    return EmptyDsl as unknown as DSL;
+  }
+  const seed = localizePipelineNodeNames(
+    DataflowEmptyDsl.graph.nodes as RAGFlowNodeType[],
+  );
+  return {
+    ...DataflowEmptyDsl,
+    graph: { ...DataflowEmptyDsl.graph, nodes: seed },
+  } as unknown as DSL;
+};
 
 /**
  * Convert a parsed JSON object from a user-uploaded file into a

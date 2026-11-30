@@ -146,13 +146,6 @@ export function UserFooter() {
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem onClick={openHelp}>
-              <LucideCircleHelp />
-              {t('header.help')}
-            </DropdownMenuItem>
-
-            <DropdownMenuSeparator />
-
             <DropdownMenuItem onClick={handleLogout}>
               <LucideLogOut />
               {t('setting.logout')}

@@ -9,6 +9,7 @@ import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import i18n from '@/locales/config';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { omit } from 'lodash';
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
@@ -50,7 +51,7 @@ const rulesSchema = z.array(
             }
           },
           {
-            message: 'Must be a valid regular expression string',
+            message: i18n.t('flow.invalidRegularExpression'),
           },
         ),
       }),

@@ -3,6 +3,8 @@ import message from '@/components/ui/message';
 import { AgentCategory } from '@/constants/agent';
 import { useNavigatePage } from '@/hooks/logic-hooks/navigate-hooks';
 import { PipelineVersionKeys } from '@/hooks/use-pipeline-version-request';
+import { localizePipelineNodeNames } from '@/pages/agent/utils/dsl-bridge';
+import { RAGFlowNodeType } from '@/interfaces/database/agent';
 import agentService from '@/services/agent-service';
 import i18n from '@/locales/config';
 
@@ -23,6 +25,11 @@ export function useCopyBuiltinPipeline() {
         if (!dsl) {
           message.error(i18n.t('message.requestError'));
           return null;
+        }
+        if (Array.isArray(dsl?.graph?.nodes)) {
+          dsl.graph.nodes = localizePipelineNodeNames(
+            dsl.graph.nodes as RAGFlowNodeType[],
+          );
         }
 
         const { data: created } = await agentService.createAgent({

@@ -4,7 +4,10 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useParams } from 'react-router';
 import { useSetGraphInfo } from '../agent/hooks/use-set-graph';
 import useGraphStore from '../agent/store';
-import { dslToGraph } from '../agent/utils/dsl-bridge';
+import {
+  dslToGraph,
+  localizePipelineNodeNames,
+} from '../agent/utils/dsl-bridge';
 
 // Loads a built-in pipeline's DSL into the shared graph store for the
 // read-only canvas. Mirrors useFetchDataOnMount (editing canvas) but sources
@@ -27,7 +30,8 @@ export const useFetchBuiltinPipelineDataOnMount = () => {
     if (!dsl?.graph) {
       return;
     }
-    setGraphInfo(dslToGraph(dsl as DSL));
+    const { nodes, edges } = dslToGraph(dsl as DSL);
+    setGraphInfo({ nodes: localizePipelineNodeNames(nodes), edges });
   }, [setGraphInfo, dsl]);
 
   // The store is a module-level singleton shared with the editing canvas:

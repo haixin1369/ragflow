@@ -403,17 +403,6 @@ func (s *BotService) ChatbotCompletion(
 	kwargs := map[string]interface{}{
 		"quote": req.Quote != nil && *req.Quote,
 	}
-	// Pass the raw reasoning level (0..4) straight through to the pipeline.
-	// The previous normalizeBotBoolFlag coercion only accepted a bool or 0/1,
-	// silently dropping medium/high/ultra agentic-RAG levels (2/3/4) so the
-	// new-tab/embed chat fell back to plain RAG. resolveReasoningLevel
-	// (chat_pipeline.go) reads this value first and tolerates float64/int/bool/
-	// string/json.Number via asInt64, then falls back to the dialog's
-	// prompt_config when the key is absent — so omitting it keeps the old
-	// default behaviour.
-	if req.Reasoning != nil {
-		kwargs["reasoning"] = req.Reasoning
-	}
 	if req.Internet != nil {
 		kwargs["internet"] = req.Internet
 	}
@@ -505,9 +494,9 @@ func (s *BotService) streamChatbotTurn(
 				// Save the completed answer before delivering the final SSE frame.
 				if !errored {
 					persisted := rawAnswer
-					if persisted == "" || res.AnswerIsAuthoritative {
-						persisted = fullAnswer
-					}
+					if persisted == "" {
+					persisted = fullAnswer
+				}
 					saveCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 					if pErr := s.persistChatbotTurn(saveCtx, session, question, persisted, messageID, finalRef, completedAt); pErr != nil {
 						common.Error("bot: ChatbotCompletion session update failed", pErr, zap.String("dialog_id", session.DialogID), zap.String("session_id", session.ID))
@@ -515,7 +504,7 @@ func (s *BotService) streamChatbotTurn(
 					cancel()
 				}
 				finalData := ""
-				if rawAnswer == "" || errored || res.AnswerIsAuthoritative {
+				if rawAnswer == "" || errored {
 					// The final frame is the only carrier of the text
 					// when nothing was streamed as deltas; on a
 					// pipeline-level error it must still carry the

@@ -390,9 +390,6 @@ func (s *OpenAIChatService) OpenAIChatCompletions(c *gin.Context, chatID string,
 
 				if result.Final {
 					finalContent := strings.TrimSpace(result.Answer)
-					if result.AnswerIsAuthoritative {
-						finalContent = strings.TrimSpace(ExtractVisibleAnswer(result.Answer))
-					}
 					fullContent = finalContent
 					finalReference = []FormattedChunk{}
 					if ref, ok := result.Reference["chunks"]; ok {
@@ -479,9 +476,6 @@ func (s *OpenAIChatService) OpenAIChatCompletions(c *gin.Context, chatID string,
 		}
 
 		content := strings.TrimSpace(finalResult.Answer)
-		if finalResult.AnswerIsAuthoritative {
-			content = strings.TrimSpace(ExtractVisibleAnswer(finalResult.Answer))
-		}
 		completionTokens := tokenizer.NumTokensFromString(content)
 		resp := &OpenAICompletionResponse{
 			Model:            openaiReq.Model,

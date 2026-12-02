@@ -492,35 +492,6 @@ func TestKBIDStrings_ExtractsAndFilters(t *testing.T) {
 	}
 }
 
-// TestLastUserQuestion covers the helper that mirrors Python's
-// `questions[-1]` access for meta_data_filter.
-func TestLastUserQuestion(t *testing.T) {
-	cases := []struct {
-		name string
-		in   []map[string]interface{}
-		want string
-	}{
-		{"empty", nil, ""},
-		{"no user", []map[string]interface{}{{"role": "system", "content": "x"}}, ""},
-		{"single user", []map[string]interface{}{{"role": "user", "content": "hello"}}, "hello"},
-		{"multi-turn picks last user", []map[string]interface{}{
-			{"role": "user", "content": "first"},
-			{"role": "assistant", "content": "ok"},
-			{"role": "user", "content": "second"},
-		}, "second"},
-		{"non-string content", []map[string]interface{}{
-			{"role": "user", "content": map[string]interface{}{"x": 1}},
-		}, ""},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := lastUserQuestion(c.in); got != c.want {
-				t.Errorf("lastUserQuestion(%v) = %q, want %q", c.in, got, c.want)
-			}
-		})
-	}
-}
-
 // --- P8 factory extraction test ---
 
 // TestFactoryFromLLMID covers the helper that pulls the provider
@@ -609,22 +580,22 @@ func TestHydrateChunkVectors_NilKbinfosNoop(t *testing.T) {
 // TestVectorSignalHelpers pins the Python parity that a zero vector is NOT
 // hydrated content: dialog_service.py:93-95 skips a chunk only when
 // `any(x for x in v)`, so a placeholder of zeros must still be queued for the
-// engine fetch. Without that, the agentic path — whose evidence chunks carry no
-// `vector` key at all — left every chunk at zero similarity, and
-// insertCitations could never cite anything, so agentic answers came back with
-// no references while naive answers (real vectors inline) had them.
+// engine fetch. Without that, a caller whose chunks carry no `vector` key at
+// all left every chunk at zero similarity, and insertCitations could never
+// cite anything, so the answer came back with no references while callers
+// with real vectors inline had them.
 func TestVectorSignalHelpers(t *testing.T) {
-	// No vector key at all: the agentic evidence shape.
-	agentic := map[string]interface{}{"chunk_id": "c1"}
-	if vectorHasSignal(chunkVector(agentic)) {
+	// No vector key at all: a caller that skips the field entirely.
+	noVector := map[string]interface{}{"chunk_id": "c1"}
+	if vectorHasSignal(chunkVector(noVector)) {
 		t.Fatal("chunk without a vector must not count as hydrated")
 	}
-	// Zero placeholder: the naive ES shape for an unselected embedding.
+	// Zero placeholder: the ES shape for an unselected embedding.
 	zero := map[string]interface{}{"vector": make([]float64, 4)}
 	if vectorHasSignal(chunkVector(zero)) {
 		t.Fatal("zero placeholder must not count as hydrated")
 	}
-	if got := firstChunkVectorDim([]map[string]interface{}{agentic, zero}); got != 4 {
+	if got := firstChunkVectorDim([]map[string]interface{}{noVector, zero}); got != 4 {
 		t.Fatalf("firstChunkVectorDim = %d, want 4 (the placeholder length names the field)", got)
 	}
 	// Real vector in the []interface{} shape a JSON round-trip produces.
@@ -2221,62 +2192,9 @@ func TestGetLLMModelConfigTenantDefaultWithoutToolSupport(t *testing.T) {
 	}
 }
 
-// TestResolveReasoningLevelReadsAgenticLevel pins where the agentic RAG mode is
-// selected from. The level arrives as a number (frontend sends
-// Number(getThinkingLevel())), from the request first and the dialog's
-// prompt_config second, and reasoningLevelAgentic is the one level that means
-// anything beyond "retrieve normally".
-func TestResolveReasoningLevelReadsAgenticLevel(t *testing.T) {
-	for _, tc := range []struct {
-		name         string
-		kwargs       map[string]interface{}
-		promptConfig map[string]interface{}
-		want         int
-	}{
-		{"absent everywhere", nil, nil, 0},
-		{"naive from request", map[string]interface{}{"reasoning": 0}, nil, 0},
-		{"stale level from request", map[string]interface{}{"reasoning": 3}, nil, 3},
-		{"agentic from request", map[string]interface{}{"reasoning": 5}, nil, reasoningLevelAgentic},
-		{
-			"request float from JSON",
-			map[string]interface{}{"reasoning": float64(reasoningLevelAgentic)},
-			nil,
-			reasoningLevelAgentic,
-		},
-		{
-			"agentic from dialog config",
-			nil,
-			map[string]interface{}{"reasoning": 5},
-			reasoningLevelAgentic,
-		},
-		{
-			// The UI always sends the level, so a request value must win over
-			// a dialog pinned to a different mode.
-			"request overrides dialog config",
-			map[string]interface{}{"reasoning": 2},
-			map[string]interface{}{"reasoning": 5},
-			2,
-		},
-		// chat_settings.ts writes a boolean, which must not read as agentic.
-		{"boolean false is not agentic", nil, map[string]interface{}{"reasoning": false}, 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			got := resolveReasoningLevel(tc.kwargs, tc.promptConfig)
-			if got != tc.want {
-				t.Errorf("resolveReasoningLevel() = %d, want %d", got, tc.want)
-			}
-		})
-	}
-}
-
 // TestQuoteEnabledNeedsBothSourcesToAgree pins the effective citation setting:
 // the request and the dialog each get a veto, and an absent setting on either
 // side leaves citations on.
-//
-// The agentic dispatch resolves this before the retrieval phases, so it is the
-// same function Phase 6 uses. When the agentic branch resolved it separately
-// (or not at all), a request's quote:false was ignored and every agentic answer
-// still shipped [ID:N] markers plus a reference payload.
 func TestQuoteEnabledNeedsBothSourcesToAgree(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
@@ -2298,41 +2216,6 @@ func TestQuoteEnabledNeedsBothSourcesToAgree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := quoteEnabled(tc.kwargs, tc.promptConfig); got != tc.want {
 				t.Errorf("quoteEnabled() = %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
-// TestAgenticDispatchRequiresKnowledgeBaseScope pins that the agentic branch is
-// unreachable without a knowledge base.
-//
-// The agent resolves a citation against an explicit kb_id scope, and
-// buildBoolQueryFromCondition drops that term when the scope is empty — so an
-// agentic turn on a KB-less dialog would resolve a cited chunk out of ANY KB in
-// the tenant. The dispatch therefore falls through instead of running the agent
-// with an unbounded scope, which keeps the empty-scope query unconstructible
-// rather than trusting each retrieval path to defend itself.
-func TestAgenticDispatchRequiresKnowledgeBaseScope(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		hasKBs bool
-		kwargs map[string]interface{}
-		want   bool
-	}{
-		{"agentic level with KBs", true, map[string]interface{}{"reasoning": reasoningLevelAgentic}, true},
-		{"agentic level without KBs", false, map[string]interface{}{"reasoning": reasoningLevelAgentic}, false},
-		{"explicit agent_mode without KBs", false, map[string]interface{}{"agent_mode": "smart-reasoning"}, false},
-		{"explicit agent_mode with KBs", true, map[string]interface{}{"agent_mode": "smart-reasoning"}, true},
-		{"no selection without KBs", false, map[string]interface{}{"reasoning": 0}, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			// Mirrors the guard in AsyncChat's agentic branch.
-			_, byMode := tc.kwargs["agent_mode"].(string)
-			byLevel := resolveReasoningLevel(tc.kwargs, nil) == reasoningLevelAgentic
-			dispatches := (byMode || byLevel) && tc.hasKBs
-			if dispatches != tc.want {
-				t.Errorf("dispatches to agentic = %v, want %v (byMode=%v byLevel=%v hasKBs=%v)",
-					dispatches, tc.want, byMode, byLevel, tc.hasKBs)
 			}
 		})
 	}

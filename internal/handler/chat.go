@@ -383,24 +383,6 @@ func (h *ChatHandler) GetChat(c *gin.Context) {
 	common.RespondSuccess(c, result, "success")
 }
 
-// GetAgenticRAGConfig returns defaults and effective Agentic RAG settings.
-func (h *ChatHandler) GetAgenticRAGConfig(c *gin.Context) {
-	chatID := c.Param("chat_id")
-	if chatID == "" {
-		common.Respond(c, http.StatusBadRequest, common.CodeBadRequest, nil, "chat_id is required")
-		return
-	}
-	settings, err := h.chatService.GetAgenticRAGConfig(c.Request.Context(), chatID)
-	if err != nil {
-		if respondPermissionErrorIf(c, err, true) {
-			return
-		}
-		common.RespondError(c, common.CodeDataError, err.Error())
-		return
-	}
-	common.RespondSuccess(c, settings, "success")
-}
-
 // UpdateChat updates a chat by ID using REST PUT semantics.
 func (h *ChatHandler) UpdateChat(c *gin.Context) {
 	h.updateChatByMethod(c, false)

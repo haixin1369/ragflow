@@ -1325,9 +1325,6 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       modelTip: 'Large language chat model',
       tokensSpent: '{{total}} tokens ({{prompt}} input, {{completion}} output)',
       turnElapsed: '{{seconds}}s',
-      decisionModel: 'Decision model',
-      decisionModelTip:
-        "Evaluates whether retrieved chunks are relevant to the user's query before passing them to the LLM. To enable this feature, configure a decision model under Settings → Model providers, then select it here. By default, no decision model is used.",
       modelMessage: 'Please select!',
       modelEnabledTools: 'Enabled tools',
       modelEnabledToolsTip:
@@ -1364,16 +1361,7 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       thinkingDefault: 'System default',
       thinkingEnabled: 'Enabled',
       thinkingDisabled: 'Disabled',
-      thinkingLevelNone: 'Naive',
-      thinkingLevelAgentic: 'Agentic',
-      thinkingLevelAgenticDescription: 'Self-directed corpus exploration',
       naiveSettings: 'Naive',
-      agenticSettings: 'Agentic',
-      agenticTemplate: 'Agentic template',
-      agenticTemplateTip:
-        'The system template the agentic RAG agent runs with. Editing it overrides the shipped default for this chat; reset to restore it.',
-      agenticTemplateTooLong: 'Template must be at most 32768 characters',
-      resetToDefault: 'Reset to default',
       thinkingTip:
         'Thinking is disabled by default. Select Enabled to turn it on for models that support thinking mode.',
       quote: 'Show citations',

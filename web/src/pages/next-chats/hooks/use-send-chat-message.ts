@@ -100,8 +100,8 @@ export const useSendMessage = () => {
   const stopStream = useChatStreamStore((state) => state.stopStream);
 
   // The regenerate button lives in the transcript, which has no access to the
-  // input box's thinking / internet toggles. Remember what the last send used
-  // so a retry keeps the same options instead of silently dropping them.
+  // input box's internet toggle. Remember what the last send used so a retry
+  // keeps the same option instead of silently dropping it.
   const lastSendOptionsRef = useRef<NextMessageInputOnPressEnterParameter>({});
 
   const sendMessage = useCallback(
@@ -109,21 +109,19 @@ export const useSendMessage = () => {
       message,
       currentConversationId,
       enableInternet,
-      enableThinking,
     }: {
       message: IMessage;
       currentConversationId?: string;
     } & NextMessageInputOnPressEnterParameter) => {
       const sessionId = currentConversationId ?? conversationId;
 
-      lastSendOptionsRef.current = { enableInternet, enableThinking };
+      lastSendOptionsRef.current = { enableInternet };
 
       const { ok, aborted } = await runChatCompletionStream({
         conversationId: sessionId,
         chatId,
         question: message.content,
         files: message.files,
-        enableThinking,
         enableInternet,
         llmSetting: currentDialog?.llm_setting,
       });
@@ -191,7 +189,6 @@ export const useSendMessage = () => {
 
   const handlePressEnter = useCallback(
     async ({
-      enableThinking,
       enableInternet,
     }: NextMessageInputOnPressEnterParameter) => {
       if (trim(value) === '' || isStreaming) return;
@@ -251,7 +248,6 @@ export const useSendMessage = () => {
           conversationId: targetConversationId,
         },
         enableInternet,
-        enableThinking,
       });
 
       clearFiles();

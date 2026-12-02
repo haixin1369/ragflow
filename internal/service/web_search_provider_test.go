@@ -32,18 +32,6 @@ import (
 	"ragflow/internal/service/youcom"
 )
 
-func TestWebSearchFuncGatedByProvider(t *testing.T) {
-	s := &ChatPipelineService{}
-	for _, config := range []map[string]interface{}{nil, {}, {"tavily_api_key": "   "}} {
-		if s.webSearchFunc(config) != nil {
-			t.Errorf("missing provider must yield no agentic web-search callback: %v", config)
-		}
-	}
-	if s.webSearchFunc(map[string]interface{}{"tavily_api_key": "tvly-test"}) == nil {
-		t.Error("configured provider must yield an agentic web-search callback")
-	}
-}
-
 func TestResolveWebSearchProviderUsesExistingTavilyConfig(t *testing.T) {
 	provider := resolveWebSearchProvider(map[string]interface{}{
 		"tavily_api_key": "tvly-test",
@@ -1031,7 +1019,7 @@ func TestDecodePerplexityWebSearchResultsAcceptsMissingResults(t *testing.T) {
 	}
 }
 
-func TestPerplexityWebSearchReachesAgenticCallbackWithoutTavilyFallback(t *testing.T) {
+func TestPerplexityWebSearchDispatchesSearchAPIWithoutTavilyFallback(t *testing.T) {
 	original := perplexityWebSearchHTTPClient
 	t.Cleanup(func() { perplexityWebSearchHTTPClient = original })
 	calls := 0
@@ -1058,17 +1046,11 @@ func TestPerplexityWebSearchReachesAgenticCallbackWithoutTavilyFallback(t *testi
 	})}
 	config := map[string]interface{}{"web_search_provider": "perplexity", "perplexity_api_key": "pplx-test", "tavily_api_key": "other-test"}
 	service := &ChatPipelineService{}
-	agenticCallback := service.webSearchFunc(config)
-	if agenticCallback == nil {
-		t.Fatal("Perplexity agentic callback is nil")
+	result, err := service.retrieveWebSearch(t.Context(), resolveWebSearchProvider(config), "ragflow")
+	if err != nil || calls != 1 {
+		t.Fatalf("retrieve result=%#v error=%v requests=%d", result, err, calls)
 	}
-	if service.webSearchFunc(map[string]interface{}{"web_search_provider": "", "perplexity_api_key": "pplx-test"}) != nil {
-		t.Fatal("cleared provider retained an agentic callback")
-	}
-	hits, err := agenticCallback(t.Context(), "ragflow")
-	if err != nil || len(hits) != 1 || hits[0].Title != "RAGFlow" || hits[0].URL != "https://example.com/ragflow" || hits[0].Content != "An open-source RAG engine." || calls != 1 {
-		t.Fatalf("agentic result=%#v error=%v requests=%d", hits, err, calls)
-	}
+	assertWebSearchChunk(t, result, "perplexity-https://example.com/ragflow", "RAGFlow", "An open-source RAG engine.")
 	fail = true
 	tavilyCalls := 0
 	_, err = retrieveWebSearchWithTavily(t.Context(), resolveWebSearchProvider(config), "ragflow", func(context.Context, string, string) (map[string]interface{}, error) {
@@ -1078,9 +1060,9 @@ func TestPerplexityWebSearchReachesAgenticCallbackWithoutTavilyFallback(t *testi
 	if err == nil || tavilyCalls != 0 {
 		t.Fatalf("failure error=%v Tavily requests=%d", err, tavilyCalls)
 	}
-	hits, err = agenticCallback(t.Context(), "ragflow")
-	if err == nil || err.Error() != "perplexity: authentication failed (401); update the API key" || len(hits) != 0 || calls != 3 {
-		t.Fatalf("agentic failure result=%#v error=%v requests=%d", hits, err, calls)
+	_, err = service.retrieveWebSearch(t.Context(), resolveWebSearchProvider(config), "ragflow")
+	if err == nil || err.Error() != "perplexity: authentication failed (401); update the API key" || calls != 3 {
+		t.Fatalf("failure result=%#v error=%v requests=%d", result, err, calls)
 	}
 	assertPerplexityErrorRedacted(t, err, "pplx-test", "credential-secret", "https://api.perplexity.ai/search")
 }

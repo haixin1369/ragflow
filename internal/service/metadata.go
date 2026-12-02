@@ -326,8 +326,8 @@ func (s *MetadataService) GetFlattedMetaByKBs(ctx context.Context, kbIDs []strin
 	return flattedMeta, nil
 }
 
-// FilterDocIDsByMetaPushdown runs ONLY the metadata-index push-down, which is the first
-// half of the agentic metadata_search pipeline (the caller falls back to
+// FilterDocIDsByMetaPushdown runs ONLY the metadata-index push-down, which is
+// the first half of the metadata_search pipeline (the caller falls back to
 // GetFlattedMetaByKBs + ApplyMetaFilter when the push-down is not viable).
 //
 // ok=false means the push-down is not viable or errored; ok=true with an empty slice is

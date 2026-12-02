@@ -5,24 +5,18 @@ import {
 } from '@/hooks/use-llm-request';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DatasetMetadata } from '@/constants/chat';
-import {
-  AgenticRagKeys,
-  useFetchChat,
-  useUpdateChat,
-} from '@/hooks/use-chat-request';
+import { useFetchChat, useUpdateChat } from '@/hooks/use-chat-request';
 import { useFindLlmByUuid } from '@/hooks/use-llm-request';
 import {
   useRevalidateStaleDatasetIds,
   useStaleDatasetFormSchema,
 } from '@/hooks/use-stale-dataset-validation';
-import { IAgenticRagSettings } from '@/interfaces/database/chat';
 import {
   deriveModelPreset,
   removeUselessFieldsFromValues,
   setLLMSettingEnabledValues,
 } from '@/utils/form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { isEmpty, omit } from 'lodash';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -30,7 +24,6 @@ import { useParams } from 'react-router';
 import { z } from 'zod';
 import ChatBasicSetting from './chat-basic-settings';
 import { ChatPromptEngine } from './chat-prompt-engine';
-import { resolveAgenticRagSubmitValue } from './agentic-rag-submit';
 import { SavingButton } from './saving-button';
 import { useChatSettingSchema } from './use-chat-setting-schema';
 import { useRevealSubmitErrors } from './use-reveal-submit-errors';
@@ -47,7 +40,6 @@ export function ChatSettings() {
   );
   const { updateChat, loading } = useUpdateChat();
   const findLlmByUuid = useFindLlmByUuid(data?.tenant_id, data?.user_id);
-  const queryClient = useQueryClient();
   const { id } = useParams();
 
   const {
@@ -59,8 +51,6 @@ export function ChatSettings() {
     onAdvancedSettingOpenChange,
     naiveSettingOpen,
     onNaiveSettingOpenChange,
-    agenticSettingOpen,
-    onAgenticSettingOpenChange,
   } = useRevealSubmitErrors();
 
   type FormSchemaType = z.infer<typeof formSchema>;
@@ -84,9 +74,9 @@ export function ChatSettings() {
         keyword: false,
         tts: false,
         refine_multiturn: true,
+        use_kg: false,
         system: '',
         parameters: [],
-        reasoning: false,
         cross_languages: [],
       },
       top_n: 8,
@@ -112,27 +102,6 @@ export function ChatSettings() {
         ...nextValues.llm_setting,
         model_type: findLlmByUuid(nextValues.llm_id)?.model_type || 'chat',
       };
-    }
-
-    // Keep the override in sync with the shipped default on every save while
-    // preserving a custom content or complete tools override.
-    const agenticRag = resolveAgenticRagSubmitValue(
-      values.prompt_config?.agentic_rag,
-      queryClient.getQueryData<IAgenticRagSettings>(AgenticRagKeys.config(id))
-        ?.defaults?.content,
-    );
-
-    nextValues.prompt_config = {
-      ...nextValues.prompt_config,
-      agentic_rag: agenticRag,
-    };
-
-    // The decision TreeSelect clears to '', but the backend reads only a
-    // missing key / null as "inherit the tenant default" and would treat ''
-    // as a literal empty model id. Normalise at the point where form values
-    // become the wire payload, so clearing the override really persists.
-    if (nextValues.decision_id === '') {
-      nextValues.decision_id = null;
     }
 
     updateChat({
@@ -170,6 +139,7 @@ export function ChatSettings() {
         ...data.prompt_config,
         // reset() skips undefined values, so fall back to '' to clear the field
         web_search_provider: getWebSearchProvider(data.prompt_config) ?? '',
+        use_kg: data.prompt_config?.use_kg ?? false,
       },
       llm_setting: {
         ...data.llm_setting,
@@ -213,8 +183,6 @@ export function ChatSettings() {
                     onAdvancedSettingOpenChange={onAdvancedSettingOpenChange}
                     naiveSettingOpen={naiveSettingOpen}
                     onNaiveSettingOpenChange={onNaiveSettingOpenChange}
-                    agenticSettingOpen={agenticSettingOpen}
-                    onAgenticSettingOpenChange={onAgenticSettingOpenChange}
                   ></ChatPromptEngine>
                 </section>
               </ScrollArea>

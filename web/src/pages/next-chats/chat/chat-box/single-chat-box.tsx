@@ -133,7 +133,6 @@ export function SingleChatBox({ conversation }: IProps) {
           onUpload={handleUploadFile}
           isUploading={isUploading}
           removeFile={removeFile}
-          showReasoning
           showInternet={showInternet}
         />
         {visible && (

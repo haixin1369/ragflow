@@ -3,10 +3,6 @@
 import { Collapse } from '@/components/collapse';
 import { CrossLanguageFormField } from '@/components/cross-language-form-field';
 import { MetadataFilter } from '@/components/metadata-filter';
-import {
-  ModelTreeSelectFormField,
-  ModelTypeMap,
-} from '@/components/model-tree-select';
 import { RerankCandidatesCountFormField } from '@/components/rerank-candidates-count-item';
 import { RerankFormFields } from '@/components/rerank';
 import { SimilaritySliderFormField } from '@/components/similarity-slider';
@@ -20,13 +16,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import { useFetchAgenticRagConfig } from '@/hooks/use-chat-request';
 import { prefixName } from '@/utils/form';
 import { getDirAttribute } from '@/utils/text-direction';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
-import { AgenticTemplateFormField } from './agentic-template-form-field';
 import { DynamicVariableForm } from './dynamic-variable';
 
 interface ChatPromptEngineProps {
@@ -35,8 +28,6 @@ interface ChatPromptEngineProps {
   onAdvancedSettingOpenChange?: (open: boolean) => void;
   naiveSettingOpen?: boolean;
   onNaiveSettingOpenChange?: (open: boolean) => void;
-  agenticSettingOpen?: boolean;
-  onAgenticSettingOpenChange?: (open: boolean) => void;
 }
 
 export function ChatPromptEngine({
@@ -45,14 +36,9 @@ export function ChatPromptEngine({
   onAdvancedSettingOpenChange,
   naiveSettingOpen,
   onNaiveSettingOpenChange,
-  agenticSettingOpen,
-  onAgenticSettingOpenChange,
 }: ChatPromptEngineProps) {
   const { t } = useTranslation();
   const form = useFormContext();
-  const { id } = useParams();
-  // Keep the default config available even when the advanced panel is collapsed.
-  const { data: agenticConfig } = useFetchAgenticRagConfig(id);
   const systemPromptValue = form.watch(
     prefixName(prefix, 'prompt_config.system'),
   );
@@ -142,6 +128,12 @@ export function ChatPromptEngine({
             ></RerankCandidatesCountFormField>
             <TopNFormField name={prefixName(prefix, 'top_n')}></TopNFormField>
 
+            <SwitchFormField
+              name={prefixName(prefix, 'prompt_config.use_kg')}
+              label={t('chat.useKnowledgeGraph')}
+              tooltip={t('chat.useKnowledgeGraphTip')}
+            ></SwitchFormField>
+
             <RerankFormFields prefix={prefix}></RerankFormFields>
             <CrossLanguageFormField
               name={prefixName(prefix, 'prompt_config.cross_languages')}
@@ -154,26 +146,6 @@ export function ChatPromptEngine({
             <DynamicVariableForm
               name={prefixName(prefix, 'prompt_config.parameters')}
             ></DynamicVariableForm>
-          </div>
-        </Collapse>
-
-        <Collapse
-          title={t('chat.agenticSettings')}
-          open={agenticSettingOpen}
-          onOpenChange={onAgenticSettingOpenChange}
-        >
-          <div className="space-y-8">
-            <ModelTreeSelectFormField
-              name={prefixName(prefix, 'decision_id')}
-              label={t('chat.decisionModel')}
-              tooltip={t('chat.decisionModelTip')}
-              modelTypes={ModelTypeMap.decision_id}
-              allowClear
-            />
-            <AgenticTemplateFormField
-              name={prefixName(prefix, 'prompt_config.agentic_rag.content')}
-              config={agenticConfig}
-            />
           </div>
         </Collapse>
       </div>

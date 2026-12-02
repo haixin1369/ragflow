@@ -56,7 +56,6 @@
 /internal/agent/runtime/ @yuzhichang
 /internal/agent/templates/ @cike8899
 /internal/agent/tool/ @yuzhichang
-/internal/agentic_rag/ @wangq8
 /internal/binding/ @buua436
 /internal/channels/ @buua436
 /internal/cli/ @buua436

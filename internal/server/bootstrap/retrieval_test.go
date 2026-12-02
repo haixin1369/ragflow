@@ -23,22 +23,15 @@ import (
 	"ragflow/internal/agent/retrievalbridge"
 	"ragflow/internal/agent/runtime"
 	agenttool "ragflow/internal/agent/tool"
-	"ragflow/internal/agentic_rag"
 	"ragflow/internal/service"
 )
 
 func TestInitializeRetrievalServices(t *testing.T) {
 	retrieval := runtime.GetRetrievalService()
 	memory := runtime.GetMemoryRetrievalService()
-	grep := runtime.GetGrepService()
-	bm25 := runtime.GetBm25Service()
-	kg := agentic_rag.GetKgService()
 	t.Cleanup(func() {
 		runtime.SetRetrievalService(retrieval)
 		runtime.SetMemoryRetrievalService(memory)
-		runtime.SetGrepService(grep)
-		runtime.SetBm25Service(bm25)
-		agentic_rag.SetKgService(kg)
 	})
 
 	memoryService := service.NewMemoryService(nil, nil)
@@ -49,15 +42,6 @@ func TestInitializeRetrievalServices(t *testing.T) {
 	}
 	if _, ok := runtime.GetMemoryRetrievalService().(*retrievalbridge.MemoryAdapter); !ok {
 		t.Errorf("memory service = %T, want memory adapter", runtime.GetMemoryRetrievalService())
-	}
-	if _, ok := runtime.GetGrepService().(*agentic_rag.GrepAdapter); !ok {
-		t.Errorf("grep service = %T, want grep adapter", runtime.GetGrepService())
-	}
-	if _, ok := runtime.GetBm25Service().(*agentic_rag.Bm25Adapter); !ok {
-		t.Errorf("BM25 service = %T, want BM25 adapter", runtime.GetBm25Service())
-	}
-	if _, ok := agentic_rag.GetKgService().(*agentic_rag.KgAdapter); !ok {
-		t.Errorf("graph service = %T, want graph adapter", agentic_rag.GetKgService())
 	}
 
 	// Both registries share the runtime bridge, which must call the concrete NLP

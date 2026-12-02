@@ -18,8 +18,6 @@ import { missingWebSearchApiKeyField } from '../web-search-api-key';
 import { chatPromptKbIssues } from './validate-chat-prompt';
 
 // Pure builder so the schema can be unit-tested without rendering a form.
-// All settings remain in one schema because both naive and agentic fields are
-// available in the settings form at the same time.
 export function buildChatSettingFormSchema(t: (key: string) => string) {
   const promptConfigSchema = z.object({
     quote: z.boolean(),
@@ -29,6 +27,9 @@ export function buildChatSettingFormSchema(t: (key: string) => string) {
     prologue: z.string().optional(),
     system: z.string().min(1, { message: t('systemMessage') }),
     refine_multiturn: z.boolean(),
+    // Declared so zod keeps the key through parse: the settings PUT is a
+    // full-replace, and a stripped key would silently disable KG retrieval.
+    use_kg: z.boolean(),
     parameters: z
       .array(
         z.object({
@@ -70,21 +71,7 @@ export function buildChatSettingFormSchema(t: (key: string) => string) {
       ])
       .optional()
       .or(z.literal('')),
-    reasoning: z.boolean().optional(),
     cross_languages: z.array(z.string()).optional(),
-    // The per-chat agentic template override lives here; without this
-    // declaration zod strips the key at parse time and the full-replace PUT
-    // would silently delete a saved override on every settings save.
-    agentic_rag: z
-      .object({
-        content: z
-          .string()
-          .max(32768, { message: t('agenticTemplateTooLong') })
-          .optional(),
-        tools: z.array(z.string()).optional(),
-      })
-      .nullable()
-      .optional(),
   });
 
   const formSchema = z
@@ -100,12 +87,6 @@ export function buildChatSettingFormSchema(t: (key: string) => string) {
       llm_setting: z.object(LlmSettingFieldSchema),
       ...LlmSettingEnabledSchema,
       llm_id: z.string().optional(),
-      // Empty means "inherit the tenant default": most chats never override
-      // the decision model, so the backend returns null for them and clearing
-      // must be expressible. optional() alone only permits undefined, so a
-      // loaded null would fail validation and block every save — nullable()
-      // is required to represent the inherited state.
-      decision_id: z.string().nullable().optional(),
       ...keywordsSimilarityWeightSchema,
       ...similarityThresholdSchema,
       ...topnSchema,

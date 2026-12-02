@@ -474,18 +474,12 @@ func TestAnySearchWebSearchUsesNormalConsumersWithoutTavilyFallback(t *testing.T
 		}
 		assertWebSearchChunk(t, result, "anysearch-https://example.com/ragflow", "RAGFlow", "Native consumer text.")
 	}
-	agenticCallback := service.webSearchFunc(config)
-	if agenticCallback == nil {
-		t.Fatal("AnySearch agentic callback is nil")
-	}
-	if service.webSearchFunc(map[string]interface{}{"web_search_provider": "", "anysearch_api_key": "anysearch-test"}) != nil {
-		t.Fatal("cleared provider retained an agentic callback")
-	}
-	hits, err := agenticCallback(t.Context(), "ragflow")
-	if err != nil || len(hits) != 1 || hits[0].Title != "RAGFlow" || hits[0].URL != "https://example.com/ragflow" || hits[0].Content != "Native consumer text." || calls != 3 {
-		t.Fatalf("agentic result=%#v error=%v requests=%d", hits, err, calls)
-	}
 	fail = true
+	_, err := service.retrieveWebSearch(t.Context(), provider, "ragflow")
+	if err == nil || calls != 3 {
+		t.Fatalf("failure error=%v requests=%d", err, calls)
+	}
+	assertAnySearchErrorSafe(t, err)
 	tavilyCalls := 0
 	_, err = retrieveWebSearchWithTavily(t.Context(), provider, "ragflow", func(context.Context, string, string) (map[string]interface{}, error) {
 		tavilyCalls++
@@ -494,9 +488,4 @@ func TestAnySearchWebSearchUsesNormalConsumersWithoutTavilyFallback(t *testing.T
 	if err == nil || tavilyCalls != 0 {
 		t.Fatalf("failure error=%v Tavily requests=%d", err, tavilyCalls)
 	}
-	hits, err = agenticCallback(t.Context(), "ragflow")
-	if err == nil || len(hits) != 0 || calls != 5 {
-		t.Fatalf("agentic failure result=%#v error=%v requests=%d", hits, err, calls)
-	}
-	assertAnySearchErrorSafe(t, err)
 }

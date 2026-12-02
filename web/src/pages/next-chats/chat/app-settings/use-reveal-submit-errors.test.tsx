@@ -18,7 +18,6 @@ function Harness() {
     modelSettingOpen,
     advancedSettingOpen,
     naiveSettingOpen,
-    agenticSettingOpen,
   } = useRevealSubmitErrors();
 
   return (
@@ -26,7 +25,6 @@ function Harness() {
       <span data-testid="model-open">{String(modelSettingOpen)}</span>
       <span data-testid="advanced-open">{String(advancedSettingOpen)}</span>
       <span data-testid="naive-open">{String(naiveSettingOpen)}</span>
-      <span data-testid="agentic-open">{String(agenticSettingOpen)}</span>
       <button type="button" onClick={handleInvalidSubmit}>
         save
       </button>
@@ -42,7 +40,6 @@ describe('useRevealSubmitErrors', () => {
     expect(screen.getByTestId('model-open')).toHaveTextContent('false');
     expect(screen.getByTestId('advanced-open')).toHaveTextContent('false');
     expect(screen.getByTestId('naive-open')).toHaveTextContent('false');
-    expect(screen.getByTestId('agentic-open')).toHaveTextContent('false');
   });
 
   it('expands all sections and scrolls to the first error on invalid submit', () => {
@@ -53,7 +50,6 @@ describe('useRevealSubmitErrors', () => {
     expect(screen.getByTestId('model-open')).toHaveTextContent('true');
     expect(screen.getByTestId('advanced-open')).toHaveTextContent('true');
     expect(screen.getByTestId('naive-open')).toHaveTextContent('true');
-    expect(screen.getByTestId('agentic-open')).toHaveTextContent('true');
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
     expect(scrollIntoViewMock).toHaveBeenCalledWith({
       behavior: 'smooth',

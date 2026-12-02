@@ -113,7 +113,6 @@ const ChatContainer = () => {
                 uploadMethod="external_upload_and_parse"
                 showUploadIcon={false}
                 stopOutputMessage={stopOutputMessage}
-                showReasoning
                 showInternet={
                   chatInfo?.has_web_search_provider ?? chatInfo?.has_tavily_key
                 }

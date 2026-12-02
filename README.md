@@ -1,21 +1,12 @@
 <div align="center">
 <a href="https://cloud.ragflow.io/">
-<img src="https://raw.githubusercontent.com/infiniflow/ragflow/main/web/src/assets/logo-with-text.svg" width="520" alt="ragflow logo">
+<img src="https://raw.githubusercontent.com/infiniflow/ragflow/main/web/src/assets/logo-with-text.svg" width="520" alt="OneRAG logo">
 </a>
 </div>
 
 <p align="center">
   <a href="./README.md"><img alt="README in English" src="https://img.shields.io/badge/English-DBEDFA"></a>
   <a href="./README_zh.md"><img alt="简体中文版自述文件" src="https://img.shields.io/badge/简体中文-DFE0E5"></a>
-  <a href="./README_tzh.md"><img alt="繁體版中文自述文件" src="https://img.shields.io/badge/繁體中文-DFE0E5"></a>
-  <a href="./README_ja.md"><img alt="日本語のREADME" src="https://img.shields.io/badge/日本語-DFE0E5"></a>
-  <a href="./README_ko.md"><img alt="한국어" src="https://img.shields.io/badge/한국어-DFE0E5"></a>
-  <a href="./README_fr.md"><img alt="README en Français" src="https://img.shields.io/badge/Français-DFE0E5"></a>
-  <a href="./README_id.md"><img alt="Bahasa Indonesia" src="https://img.shields.io/badge/Bahasa Indonesia-DFE0E5"></a>
-  <a href="./README_pt_br.md"><img alt="Português(Brasil)" src="https://img.shields.io/badge/Português(Brasil)-DFE0E5"></a>
-  <a href="./README_ar.md"><img alt="README in Arabic" src="https://img.shields.io/badge/Arabic-DFE0E5"></a>
-  <a href="./README_tr.md"><img alt="Türkçe README" src="https://img.shields.io/badge/Türkçe-DFE0E5"></a>
-  <a href="./README_ru.md"><img alt="Русская версия README" src="https://img.shields.io/badge/Русский-DFE0E5"></a>
 </p>
 
 <p align="center">
@@ -26,7 +17,7 @@
         <img alt="Static Badge" src="https://img.shields.io/badge/Get-Started-4e6b99">
     </a>
     <a href="https://hub.docker.com/r/infiniflow/ragflow" target="_blank">
-        <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/infiniflow/ragflow-stats/main/badges/docker-pulls.json&style=flat-square&logo=docker&logoColor=white" alt="RAGFlow Docker image downloads">
+        <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/infiniflow/ragflow-stats/main/badges/docker-pulls.json&style=flat-square&logo=docker&logoColor=white" alt="OneRAG Docker image downloads">
     </a>
     <a href="https://github.com/infiniflow/ragflow/releases/latest">
         <img src="https://img.shields.io/github/v/release/infiniflow/ragflow?color=blue&label=Latest%20Release" alt="Latest Release">
@@ -44,7 +35,7 @@
 </h4>
 
 <div align="center" style="margin-top:20px;margin-bottom:20px;">
-<img alt="RAGFlow in the GitHub Octoverse" src="https://raw.githubusercontent.com/infiniflow/ragflow-docs/refs/heads/image/image/ragflow-octoverse.png" width="1200"/>
+<img alt="OneRAG in the GitHub Octoverse" src="https://raw.githubusercontent.com/infiniflow/ragflow-docs/refs/heads/image/image/ragflow-octoverse.png" width="1200"/>
 </div>
 
 <div align="center">
@@ -54,7 +45,7 @@
 <details open>
 <summary><b>📕 Table of Contents</b></summary>
 
-- 💡 [What is RAGFlow?](#-what-is-ragflow)
+- 💡 [What is OneRAG?](#-what-is-onerag)
 - 🎮 [Get Started](#-get-started)
 - 🔥 [Latest Updates](#-latest-updates)
 - 🌟 [Key Features](#-key-features)
@@ -67,9 +58,9 @@
 
 </details>
 
-## 💡 What is RAGFlow?
+## 💡 What is OneRAG?
 
-[RAGFlow](https://ragflow.io/) is a leading open-source Retrieval-Augmented Generation ([RAG](https://ragflow.io/basics/what-is-rag)) engine that fuses cutting-edge RAG with Agent capabilities to create a superior context layer for LLMs. It offers a streamlined RAG workflow adaptable to enterprises of any scale. Powered by a converged [context engine](https://ragflow.io/basics/what-is-agent-context-engine) and pre-built agent templates, RAGFlow enables developers to transform complex data into high-fidelity, production-ready AI systems with exceptional efficiency and precision.
+[OneRAG](https://ragflow.io/) is a leading open-source Retrieval-Augmented Generation ([RAG](https://ragflow.io/basics/what-is-rag)) engine that fuses cutting-edge RAG with Agent capabilities to create a superior context layer for LLMs. It offers a streamlined RAG workflow adaptable to enterprises of any scale. Powered by a converged [context engine](https://ragflow.io/basics/what-is-agent-context-engine) and pre-built agent templates, OneRAG enables developers to transform complex data into high-fidelity, production-ready AI systems with exceptional efficiency and precision.
 
 ## 🎮 Get Started
 
@@ -84,8 +75,8 @@ For local deployment, see [Local Deployment](#-local-deployment).
 
 ## 🔥 Latest Updates
 
-- 2026-11-06 RAGFlow 1.0.0 released.
-- 2026-09-29 RAGFlow 1.0.0-rc1 released.
+- 2026-11-06 OneRAG 1.0.0 released.
+- 2026-09-29 OneRAG 1.0.0-rc1 released.
 - 2026-09-10 Added website content ingestion through sitemaps.
 - 2026-08-19 Introduced Knowledge Compilation to generate Wikis, Graphs, Trees, PageIndex, Mind Maps, Timelines, and Skills at the document and dataset levels.
 - 2026-08-19 Introduced Agentic RAG with Low, Medium, High, and Ultra thinking modes.
@@ -137,12 +128,12 @@ See the [full release notes](https://ragflow.io/docs/dev/release_notes) for more
 ## 🔎 System Architecture
 
 <div align="center" style="margin-top:20px;margin-bottom:20px;">
-<img src="https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/structure.jpg" alt="RAGFlow system architecture" width="1000" />
+<img src="https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/structure.jpg" alt="OneRAG system architecture" width="1000" />
 </div>
 
 ## 🏠 Local Deployment
 
-Local deployment supports both Docker deployment and launching from source. Docker is suitable for quick evaluation, integration testing, and production deployment, while launching from source is intended for RAGFlow development and debugging. Docker deployment does not require a Go compiler. Launching from source requires the Go version specified in `go.mod`; frontend development additionally requires Node.js and npm.
+Local deployment supports both Docker deployment and launching from source. Docker is suitable for quick evaluation, integration testing, and production deployment, while launching from source is intended for OneRAG development and debugging. Docker deployment does not require a Go compiler. Launching from source requires the Go version specified in `go.mod`; frontend development additionally requires Node.js and npm.
 
 ### 🐳 Docker Deployment
 
@@ -195,7 +186,7 @@ Local deployment supports both Docker deployment and launching from source. Dock
    git checkout v1.0.0
    ```
 
-   Start the RAGFlow services and their dependencies.
+   Start the OneRAG services and their dependencies.
 
    ```bash
    docker compose -f docker-compose.yml up -d
@@ -203,11 +194,11 @@ Local deployment supports both Docker deployment and launching from source. Dock
 
    With the default MySQL configuration, the image entrypoint runs database migrations before starting Admin, Syncer, Ingestor, API, and other services.
 
-   > In the RAGFlow open-source 1.0 release, DeepDoc uses CPU inference for layout analysis, OCR, and table recognition.
+   > In the OneRAG open-source 1.0 release, DeepDoc uses CPU inference for layout analysis, OCR, and table recognition.
 
 4. Check the server status after startup:
 
-   Use `docker ps` to check the dependency services. After the dependencies show `healthy` and the RAGFlow container remains running, use the HTTP endpoint to determine whether RAGFlow is ready. The RAGFlow container itself does not define a Compose healthcheck.
+   Use `docker ps` to check the dependency services. After the dependencies show `healthy` and the OneRAG container remains running, use the HTTP endpoint to determine whether OneRAG is ready. The OneRAG container itself does not define a Compose healthcheck.
 
    ```bash
    curl -f http://localhost/api/v1/system/healthz
@@ -220,7 +211,7 @@ Local deployment supports both Docker deployment and launching from source. Dock
    ```bash
    docker logs --tail 50 ragflow-cpu
    ```
-5. In your web browser, enter the IP address of your server and log in to RAGFlow.
+5. In your web browser, enter the IP address of your server and log in to OneRAG.
 
    > With the default settings, you only need to enter `http://IP_OF_YOUR_MACHINE` (**without** port number), because the default HTTP serving port `80` can be omitted when using the default configuration.
 
@@ -272,7 +263,7 @@ For document-engine changes, configuration updates, restarting services, and ret
    docker compose --env-file docker/.env -f docker/docker-compose-base.yml up -d --wait es01 mysql minio nats kvrocks
    ```
 
-5. Start RAGFlow:
+5. Start OneRAG:
 
    ```bash
    ./bin/ragflow_server
@@ -314,7 +305,7 @@ See [Launch Service from Source](./docs/develop/launch_ragflow_from_source.md) f
 
 ## 📜 Roadmap
 
-See the [RAGFlow Roadmap 2026](https://github.com/infiniflow/ragflow/issues/12241).
+See the [OneRAG Roadmap 2026](https://github.com/infiniflow/ragflow/issues/12241).
 
 ## 🏄 Community
 
@@ -324,7 +315,7 @@ See the [RAGFlow Roadmap 2026](https://github.com/infiniflow/ragflow/issues/1224
 
 ## 🙌 Contributing
 
-RAGFlow flourishes via open-source collaboration. In this spirit, we embrace diverse contributions from the community. If you would like to be a part, review our [Contribution Guidelines](https://ragflow.io/docs/dev/contributing) first.
+OneRAG flourishes via open-source collaboration. In this spirit, we embrace diverse contributions from the community. If you would like to be a part, review our [Contribution Guidelines](https://ragflow.io/docs/dev/contributing) first.
 
 ## 🤝 Sponsors
 

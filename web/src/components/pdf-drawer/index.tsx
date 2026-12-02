@@ -59,7 +59,7 @@ export const PdfSheet = ({
         }}
       >
         <SheetHeader>
-          <SheetTitle>Document Previewer</SheetTitle>
+          <SheetTitle>文档预览</SheetTitle>
         </SheetHeader>
         {url && documentId && (
           <DocumentPreview

@@ -5,17 +5,9 @@ import { NextMessageInput } from './next';
 // the esbuild-jest babel pass does not strip TypeScript from mock factories.
 const mockOnPressEnter = jest.fn();
 const mockOnInputChange = jest.fn();
-const mockSetThinkingLevel = jest.fn();
-let mockThinkingLevel = '0';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
-}));
-
-jest.mock('@/hooks/use-thinking-level', () => ({
-  ThinkingMode: { Naive: '0', Agentic: '5' },
-  setThinkingLevel: (value: string) => mockSetThinkingLevel(value),
-  useThinkingLevel: () => mockThinkingLevel,
 }));
 
 jest.mock('../ui/audio-button', () => ({
@@ -29,7 +21,6 @@ type InputOverrides = {
   sendLoading?: boolean;
   isUploading?: boolean;
   showUploadIcon?: boolean;
-  showReasoning?: boolean;
   showInternet?: boolean;
 };
 
@@ -72,8 +63,6 @@ beforeAll(() => {
 beforeEach(() => {
   mockOnPressEnter.mockReset();
   mockOnInputChange.mockReset();
-  mockSetThinkingLevel.mockReset();
-  mockThinkingLevel = '0';
 });
 
 afterEach(() => {
@@ -165,33 +154,17 @@ describe('NextMessageInput', () => {
     fireEvent.click(sendButton);
 
     expect(mockOnPressEnter).toHaveBeenCalledWith({
-      enableThinking: '0',
       enableInternet: true,
     });
-  });
-
-  it('keeps the existing thinking options and selection behavior', async () => {
-    renderInput({ showReasoning: true });
-
-    fireEvent.click(screen.getByTestId('chat-detail-thinking-toggle'));
-    expect(
-      await screen.findByText('chat.thinkingLevelAgenticDescription'),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText('chat.thinkingLevelNone')).not.toHaveLength(0);
-    fireEvent.click(screen.getByText('chat.thinkingLevelAgentic'));
-
-    expect(mockSetThinkingLevel).toHaveBeenCalledWith('5');
   });
 
   it('disables every composer action when the input is disabled', () => {
     renderInput({
       disabled: true,
-      showReasoning: true,
       showInternet: true,
     });
 
     expect(screen.getByTestId('chat-detail-add-menu')).toBeDisabled();
-    expect(screen.getByTestId('chat-detail-thinking-toggle')).toBeDisabled();
     expect(screen.getByTestId('chat-detail-audio-toggle')).toBeDisabled();
     expect(screen.getByTestId('chat-textarea')).toBeDisabled();
     expect(screen.getByTestId('chat-detail-send')).toBeDisabled();

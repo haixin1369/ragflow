@@ -27,7 +27,6 @@ type MockNextMessageInputProps = {
   sendDisabled: boolean;
   onPressEnter(params: {
     enableInternet: boolean;
-    enableThinking: boolean;
   }): void;
 };
 
@@ -37,7 +36,7 @@ function MockNextMessageInput({
   sendDisabled,
 }: MockNextMessageInputProps) {
   const handleClick = useCallback(() => {
-    onPressEnter({ enableInternet: false, enableThinking: false });
+    onPressEnter({ enableInternet: false });
   }, [onPressEnter]);
 
   return (
@@ -230,7 +229,6 @@ describe('MultipleChatBox model settings', () => {
 
     expect(mockHandlePressEnter).toHaveBeenCalledWith({
       enableInternet: false,
-      enableThinking: false,
       llm_id: 'model-1',
       temperature: 0.2,
       top_p: 0.75,

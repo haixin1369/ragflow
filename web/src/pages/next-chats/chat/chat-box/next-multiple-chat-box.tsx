@@ -356,16 +356,12 @@ export function MultipleChatBox({
   };
 
   const handlePressEnter = useCallback(
-    async ({
-      enableInternet,
-      enableThinking,
-    }: NextMessageInputOnPressEnterParameter) => {
+    async ({ enableInternet }: NextMessageInputOnPressEnterParameter) => {
       if (trim(value) === '') return;
 
       Object.values(boxesRef.current).forEach((box) => {
         box?.({
           enableInternet,
-          enableThinking,
         });
       });
     },
@@ -414,7 +410,6 @@ export function MultipleChatBox({
           }
           stopOutputMessage={stopOutputMessage}
           onUpload={handleUploadFile}
-          showReasoning
           showInternet={showInternet}
           removeFile={removeFile}
           isUploading={isUploading}

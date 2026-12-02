@@ -19,7 +19,6 @@ export type RunChatCompletionStreamParams = {
   chatId?: string;
   question: string;
   files?: IMessage['files'];
-  enableThinking?: string;
   enableInternet?: boolean;
   llmSetting?: Variable;
 };
@@ -34,7 +33,6 @@ export async function runChatCompletionStream({
   chatId,
   question,
   files,
-  enableThinking,
   enableInternet,
   llmSetting,
 }: RunChatCompletionStreamParams): Promise<RunChatCompletionStreamResult> {
@@ -79,7 +77,6 @@ export async function runChatCompletionStream({
         sessionId: conversationId,
         question,
         files,
-        enableThinking,
         enableInternet,
         llmSetting,
       },

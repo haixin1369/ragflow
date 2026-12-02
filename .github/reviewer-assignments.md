@@ -51,8 +51,6 @@ Counts are authored commits / file touches. The runner-up is the next eligible r
 | `internal/agent/templates/` | @JinHai-CN | 1 / 19 | @buua436 (1 / 2) |
 | `internal/agent/tool/` | @yuzhichang | 16 / 148 | @JinHai-CN (13 / 72) |
 | `internal/agent/workflowx/` | @6ba3i | 5 / 9 | @yuzhichang (4 / 14) |
-| `internal/agentic_rag/` | @wangq8 | 5 / 16 | @yuzhichang (3 / 46) |
-| `internal/agentic_rag/decisionhead/` | @wangq8 | 0 / 0 (inherit parent) | — |
 | `internal/binding/` | @buua436 | 5 / 29 | @JinHai-CN (3 / 143) |
 | `internal/binding/cpp/` | @buua436 | 5 / 28 | @JinHai-CN (2 / 141) |
 | `internal/channels/` | @buua436 | 5 / 31 | @6ba3i (3 / 10) |

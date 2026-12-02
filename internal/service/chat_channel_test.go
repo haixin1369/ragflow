@@ -604,8 +604,8 @@ func TestConsumeChannelStreamStripsThinkFromFinal(t *testing.T) {
 	frames <- "data:" + `{"code": 0, "message": "success", "data": {"answer": "<think>", "start_to_think": true}}` + "\n\n"
 	frames <- "data:" + `{"code": 0, "message": "success", "data": {"answer": "secret reasoning"}}` + "\n\n"
 	frames <- "data:" + `{"code": 0, "message": "success", "data": {"answer": "</think>Hello", "end_to_think": true}}` + "\n\n"
-	// The agentic pipeline ships its authoritative answer with the thinking segment
-	// wrapped in <think> tags, so the final frame must not reach the channel as is.
+	// The answer ships with the thinking segment wrapped in <think> tags, so
+	// the final frame must not reach the channel as is.
 	frames <- "data:" + `{"code": 0, "message": "success", "data": {"answer": "<think>secret reasoning</think>\n\nHello there", "final": true}}` + "\n\n"
 	close(frames)
 

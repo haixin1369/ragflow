@@ -59,7 +59,6 @@ export function useSendSingleMessage({
       currentConversationId,
       messages,
       enableInternet,
-      enableThinking,
       storeHistoryMessages,
       omitSessionId,
       ...params
@@ -80,7 +79,6 @@ export function useSendSingleMessage({
               : (derivedMessages ?? [])),
             message,
           ],
-          reasoning: Number(enableThinking),
           internet: enableInternet,
           ...params,
           ...(storeHistoryMessages === undefined
@@ -110,7 +108,6 @@ export function useSendSingleMessage({
 
   const handlePressEnter = useCallback(
     async ({
-      enableThinking,
       enableInternet,
       currentMessages,
       targetConversationId,
@@ -141,7 +138,6 @@ export function useSendSingleMessage({
             conversationId: targetConversationId,
           },
           enableInternet,
-          enableThinking,
           ...params,
         });
       }

@@ -23,14 +23,12 @@ import (
 	"ragflow/internal/agent/retrievalbridge"
 	"ragflow/internal/agent/runtime"
 	agenttool "ragflow/internal/agent/tool"
-	"ragflow/internal/agentic_rag"
 	"ragflow/internal/common"
 	"ragflow/internal/dao"
 	"ragflow/internal/engine"
 	modelModule "ragflow/internal/entity/models"
 	"ragflow/internal/permission"
 	"ragflow/internal/service"
-	"ragflow/internal/service/nlp"
 )
 
 // InitializeRetrievalServices installs corpus tools for API and ingestor processes.
@@ -69,23 +67,6 @@ func InitializeRetrievalServices(metadataService *service.MetadataService, memor
 	agenttool.SetMemoryRetrievalService(retrievalbridge.NewMemoryAdapter(memoryService, retrievalEnhancer))
 	common.Info("agent: retrieval service adapter installed")
 
-	// The smart-reasoning agent's corpus tools (internal/agentic_rag): regex
-	// pushdown and lexical BM25 over the same doc engine the retrieval adapter
-	// wraps. The locate tools resolve these services per call, so they must be
-	// registered before the server starts serving.
-	runtime.SetGrepService(agentic_rag.NewGrepAdapter(docEngine))
-	bm25Adapter := agentic_rag.NewBm25Adapter(docEngine)
-	bm25Adapter.SetQueryBuilder(nlp.GetQueryBuilder())
-	runtime.SetBm25Service(bm25Adapter)
-	common.Info("agent: smart-reasoning corpus services installed (grep + bm25)")
-
-	// The compiled-knowledge graph walk (graph_explore) resolves its service per
-	// call the same way. Without this registration GetKgService() returns the
-	// failing stub, so the tool could only ever report an infrastructure error.
-	// The seed encoder is left unset: the walk then seeds by keyword match on the
-	// entity rows, the documented fallback on a deployment without an embedder.
-	agentic_rag.SetKgService(agentic_rag.NewKgAdapter(docEngine))
-	common.Info("agent: smart-reasoning compiled-knowledge graph service installed")
 	// The smart-reasoning agent's corpus tools resolve the shared retrieval
 	// service per call, so the production adapter must be registered before the
 	// server starts serving.

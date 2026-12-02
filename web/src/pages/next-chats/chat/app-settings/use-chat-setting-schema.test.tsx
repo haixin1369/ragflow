@@ -34,6 +34,7 @@ const DefaultSettings = {
     keyword: false,
     tts: false,
     refine_multiturn: false,
+    use_kg: false,
     web_search_provider: WebSearchProvider.AnySearch,
   },
 };

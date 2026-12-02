@@ -12,6 +12,7 @@ const BaseValues = {
     keyword: false,
     tts: false,
     refine_multiturn: true,
+    use_kg: false,
     system: 'Answer using {knowledge}',
     parameters: [] as Array<{ key: string; optional: boolean }>,
   },
@@ -81,29 +82,6 @@ describe('buildChatSettingFormSchema', () => {
       expect.objectContaining({
         path: ['prompt_config', 'tavily_api_key'],
         message: 'webSearchApiKeyRequired',
-      }),
-    );
-  });
-
-  it('keeps agentic_rag through parsing instead of stripping it', () => {
-    const agenticRag = {
-      content: 'custom template',
-      tools: ['grep_chunks', 'list_chunks'],
-    };
-    const result = parseSettings({ agentic_rag: agenticRag });
-    expect(result.success).toBe(true);
-    expect(result.data?.prompt_config.agentic_rag).toEqual(agenticRag);
-  });
-
-  it('rejects agentic templates longer than 32768 characters', () => {
-    const result = parseSettings({
-      agentic_rag: { content: 'x'.repeat(32769) },
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues).toContainEqual(
-      expect.objectContaining({
-        path: ['prompt_config', 'agentic_rag', 'content'],
-        message: 'agenticTemplateTooLong',
       }),
     );
   });

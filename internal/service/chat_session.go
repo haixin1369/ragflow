@@ -1190,7 +1190,7 @@ func (s *ChatSessionService) ChatCompletions(
 			return fail(common.NewCodedError(common.CodeDataError, "Chat not found!"))
 		}
 		if sessionID != "" {
-			session, err = s.chatSessionDAO.GetByID(ctx, dao.DB, sessionID)
+			session, err = s.chatSessionDAO.GetByID(ctx, dao.DB, sessionID, sessionHistoryOptions())
 			if err != nil {
 				return fail(common.NewCodedError(common.CodeDataError, "Session not found!"))
 			}
@@ -1304,11 +1304,11 @@ func (s *ChatSessionService) ChatCompletions(
 			if result.Final {
 				failed := strings.Contains(result.Answer, "**ERROR**")
 				if session != nil && !failed {
-					// Store with <think>thinking content</think>
-					content := fullAnswer.String()
-					if content == "" || result.AnswerIsAuthoritative {
-						content = result.Answer
-					}
+						// Store with <think>thinking content</think>
+						content := fullAnswer.String()
+						if content == "" {
+							content = result.Answer
+						}
 					s.appendAssistantToSession(session, content, messageID)
 					messages := s.getSessionMessagesAsSlice(session)
 					if len(messages) > 0 {
@@ -1321,10 +1321,6 @@ func (s *ChatSessionService) ChatCompletions(
 					saveCtx, saveCancel := context.WithTimeout(context.Background(), 5*time.Second)
 					s.updateSessionMessages(saveCtx, session, messages, reference)
 					saveCancel()
-				}
-				if result.AnswerIsAuthoritative {
-					fullAnswer.Reset()
-					fullAnswer.WriteString(result.Answer)
 				}
 			}
 			if legacy {

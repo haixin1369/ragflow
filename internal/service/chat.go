@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"math"
 
-	"ragflow/internal/agentic_rag"
 	"ragflow/internal/common"
 	"ragflow/internal/entity"
 	"ragflow/internal/permission"
@@ -1062,9 +1061,6 @@ func validatePromptConfigParameters(promptConfig map[string]interface{}) error {
 			return errors.New("`prompt_config.parameters` should be a list")
 		}
 	}
-	if _, err := agentic_rag.ParseOverride(promptConfig["agentic_rag"]); err != nil {
-		return err
-	}
 	parameters, ok := promptConfig["parameters"].([]interface{})
 	if !ok {
 		return nil
@@ -1249,8 +1245,7 @@ func mergeJSONMap(base entity.JSONMap, patch map[string]interface{}) entity.JSON
 		merged[key] = value
 	}
 	for key, value := range patch {
-		// Agentic RAG overrides replace the whole override so omitted keys inherit defaults.
-		if object, ok := mapFromValue(value); ok && key != "agentic_rag" {
+		if object, ok := mapFromValue(value); ok {
 			if previous, ok := mapFromValue(merged[key]); ok {
 				value = mergeJSONMap(entity.JSONMap(previous), object)
 			}

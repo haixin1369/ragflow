@@ -24,7 +24,6 @@ import (
 	"maps"
 	"net/http"
 
-	"ragflow/internal/agentic_rag"
 	"ragflow/internal/common"
 	"ragflow/internal/compliance"
 	"ragflow/internal/engine"
@@ -110,11 +109,6 @@ type AsyncChatResult struct {
 	// human-readable prompt text to learn anything about cost.
 	Usage     *ChatTurnUsage `json:"usage,omitempty"`
 	ElapsedMs float64        `json:"elapsed_ms,omitempty"`
-	// Internal-only: set when Answer is the run's authoritative full text —
-	// <think> stretch included, citation handles already compacted against the
-	// shipped reference — so the session writer must persist it instead of the
-	// accumulated stream deltas, which still carry the pre-compaction handles.
-	AnswerIsAuthoritative bool
 	// Internal-only: accumulated answer for building the decorated final result.
 	accumulatedAnswer string
 }
@@ -128,7 +122,7 @@ type ChatTurnUsage struct {
 	TotalTokens      int `json:"total_tokens"`
 }
 
-// ThinkEvent is one structured agentic reasoning step as it goes over the
+// ThinkEvent is one structured reasoning step as it goes over the
 // wire (the SSE `think_event` field). This is the ONE definition, so a
 // producer that needs structured steps aliases this type instead of carrying
 // a second copy bridged field by field — that older shape compiled for as
@@ -278,36 +272,6 @@ func (s *ChatPipelineService) AsyncChat(
 			zap.Bool("configured", resolveWebSearchProvider(chat.PromptConfig) != nil),
 			zap.Any("internet", kwargs["internet"]),
 			zap.Bool("enabled", useWebSearch))
-	}
-
-	// The smart-reasoning agent runs its own retrieval through its corpus
-	// tools, so the pipeline's search and generation phases do not apply. Two
-	// things select it: an explicit agent_mode kwarg, and reasoning level
-	// reasoningLevelAgentic. Reading a nil kwargs map is safe (the zero value
-	// is "").
-	//
-	// The level is resolved from the request first and the dialog's
-	// prompt_config second, exactly as Phase 9 resolves it; a dialog pinned to
-	// the agentic mode therefore keeps that mode when the request omits the
-	// level, and the check stays ahead of the solo-chat short-circuit below so
-	// a level-selected turn is never diverted to a plain LLM answer.
-	//
-	// A dialog with no knowledge bases is NOT agentic-eligible. The agent
-	// resolves a citation with an explicit kb_id scope, and an empty scope
-	// drops that term from the ES query (buildBoolQueryFromCondition), which
-	// would let a cited chunk resolve out of any KB in the tenant. Falling
-	// through keeps an empty scope unreachable instead of trusting every
-	// citation path to defend itself; grep_chunks already refuses an empty
-	// scope, and this keeps fetchChunksByIDs from disagreeing with it.
-	_, agenticSelected := kwargs["agent_mode"].(string)
-	if !agenticSelected {
-		agenticSelected = resolveReasoningLevel(kwargs, map[string]interface{}(chat.PromptConfig)) == reasoningLevelAgentic
-	}
-	if agenticSelected && hasKBs {
-		if useWebSearch {
-			ctx = agentic_rag.WithWebSearch(ctx, s.webSearchFunc(chat.PromptConfig))
-		}
-		return s.agenticRag(ctx, chat, messages, stream, kwargs, quoteEnabled(kwargs, chat.PromptConfig))
 	}
 
 	// No KBs & no web search → fast-path to LLM-only chat.
@@ -502,8 +466,7 @@ func (s *ChatPipelineService) AsyncChat(
 		// Retrieve field_map for SQL retrieval (preferred over vector search)
 		promptConfig := chat.PromptConfig
 		// Either the chat setting or the request can disable citations. Resolved
-		// once before any retrieval path can return early. The agentic dispatch
-		// above resolves the same value through quoteEnabled.
+		// once before any retrieval path can return early.
 		quote := quoteEnabled(kwargs, promptConfig)
 		fieldMap, fmErr := s.kbDAO.GetFieldMap(ctx, dao.DB, kbIDStrings(kbs))
 		if fmErr != nil {
@@ -717,11 +680,6 @@ func (s *ChatPipelineService) AsyncChat(
 		timer.Exit(common.PhaseQueryRefinement)
 
 		// === Phase 9: Retrieval ===
-		// The retrieval strategy was chosen before this goroutine started:
-		// AsyncChat hands reasoning level reasoningLevelAgentic to the
-		// smart-reasoning agent, which runs its own retrieval and never returns
-		// here. Every other level — including a stale 1..4 sent by an older
-		// client — retrieves through the standard path below.
 		common.Info("Phase 9: Retrieval",
 			zap.Bool("has_knowledge_param", hasKnowledgeParam))
 
@@ -895,11 +853,10 @@ func (s *ChatPipelineService) AsyncChat(
 		// messageFitIn (95% token budget) → multimodal conversion → adjust max_tokens.
 		// If no knowledges and empty_response is configured, yield it and return.
 		// Compiled-serve: swap/extend the retrieved chunk text with knowledge-compiled
-		// products when enabled. Mirrors the agentic locate exit for the standard
-		// (reasoning level 1-4) retrieval path. No-op when inactive or no products
-		// were found for the recalled chunks.
+		// products when enabled. No-op when inactive or no products were found for
+		// the recalled chunks.
 		if rawChunks, ok := kbinfos["chunks"].([]map[string]interface{}); ok && len(rawChunks) > 0 {
-			if served := agentic_rag.CompiledServeChunks(ctx, chat.TenantID, rawChunks, kbIDStrings(kbs)); served != nil {
+			if served := CompiledServeChunks(ctx, chat.TenantID, rawChunks, kbIDStrings(kbs)); served != nil {
 				kbinfos["chunks"] = served
 			}
 		}
@@ -2219,11 +2176,6 @@ func (s *ChatPipelineService) getModels(ctx context.Context, chat *entity.Chat) 
 	return kbs, embModel, rerankModel, chatModel, ttsModel, nil
 }
 
-// lastUserQuestion returns the content of the most recent user message in
-// `messages`, or "" if there is no user message. Used by the P2
-// meta_data_filter wiring (Python's `questions[-1]` in
-// dialog_service.py:655).
-
 // factoryFromLLMID extracts the provider name from a composite LLM ID
 // like "Qwen3-8B@ling@SILICONFLOW" → "SILICONFLOW". When the LLM ID has
 // no "@provider" segment, returns "openai" as a default. The lowercase
@@ -2242,21 +2194,6 @@ func factoryFromLLMID(llmID string) string {
 		return "openai"
 	}
 	return provider
-}
-
-// The handler in openai_chat.go has already rejected requests
-// whose last message is not from the user, so this should always succeed.
-func lastUserQuestion(messages []map[string]interface{}) string {
-	for i := len(messages) - 1; i >= 0; i-- {
-		role, _ := messages[i]["role"].(string)
-		if role == "user" {
-			if c, ok := messages[i]["content"].(string); ok {
-				return c
-			}
-			return ""
-		}
-	}
-	return ""
 }
 
 // gateImageAttachments applies the vision-capability policy to split
@@ -2848,8 +2785,8 @@ func (s *ChatPipelineService) buildChatDriver(ctx context.Context, chat *entity.
 //   - tenantIDs: tenant ID(s) to derive index/table names (ragflow_<tid>).
 //     If empty, no fetch is attempted.
 //   - dim: embedding dimension, used to name the q_{dim}_vec field. Zero means
-//     "infer from the chunks"; the agentic evidence pool carries no chunk
-//     vectors at all, so its caller passes the model dimension explicitly.
+//     "infer from the chunks"; callers whose chunks carry no vectors at all
+//     pass the model dimension explicitly.
 func HydrateChunkVectors(ctx context.Context, kbinfos map[string]interface{}, tenantIDs []string, kbIDs []string, dim int, docEngine engine.DocEngine) (int, error) {
 	if kbinfos == nil {
 		return 0, nil
@@ -2865,12 +2802,11 @@ func HydrateChunkVectors(ctx context.Context, kbinfos map[string]interface{}, te
 		return 0, nil
 	}
 
-	// A vector counts as present only when it carries signal. The agentic
-	// evidence pool reaches this function with no `vector` key at all (the
-	// runtime chunk shape has no vector field), and the naive path ships zero
-	// placeholders for chunks whose embedding was not selected. Python refills
-	// both, because _hydrate_chunk_vectors treats a chunk as already hydrated
-	// only when `any(x for x in v)` (dialog_service.py:93-95). A length check
+	// A vector counts as present only when it carries signal. Some callers
+	// reach this function with no `vector` key at all on the chunks, and the
+	// standard path ships zero placeholders for chunks whose embedding was not
+	// selected. Python refills both, because _hydrate_chunk_vectors treats a
+	// chunk as already hydrated only when `any(x for x in v)` (dialog_service.py:93-95). A length check
 	// alone skips exactly the chunks hydration exists for, leaving them at zero
 	// similarity where they can never be cited.
 	if dim <= 0 {
@@ -3044,9 +2980,9 @@ func (s *ChatPipelineService) decorateAnswer(
 			normalizedOutput := normalizeArabicDigits(think + ans)
 			// P7 — _hydrate_chunk_vectors. Mirrors
 			// dialog_service.py:794. Fetch the chunk embeddings insertCitations
-			// scores against, in one batched engine call. The agentic evidence
-			// pool reaches here with no `vector` key at all and the naive path
-			// ships zero placeholders, so the dimension comes from the embedding
+			// scores against, in one batched engine call. Some callers reach
+			// here with no `vector` key at all and the standard path ships zero
+			// placeholders, so the dimension comes from the embedding
 			// model whenever no chunk carries one. Only needed when we'll
 			// actually call insertCitations (the LLM didn't emit markers).
 			if embModel != nil && !HasCitationMarkers(normalizedOutput) {
@@ -5128,10 +5064,6 @@ func asInt64(v interface{}) (int64, bool) {
 // quoteEnabled resolves the effective citation-visibility setting: either the
 // chat setting or the request can disable citations, and both must agree. An
 // absent setting on either side leaves citations on.
-//
-// It is a function because two dispatch points need it — the agentic branch
-// and Phase 6 — and the agentic branch returns before Phase 6 runs. Resolving
-// it twice is how the agentic path ended up ignoring a request's quote:false.
 func quoteEnabled(kwargs map[string]interface{}, promptConfig map[string]interface{}) bool {
 	quote := true
 	if v, ok := kwargs["quote"].(bool); ok {
@@ -5143,33 +5075,3 @@ func quoteEnabled(kwargs map[string]interface{}, promptConfig map[string]interfa
 	return quote
 }
 
-// reasoningLevelAgentic is the reasoning level that hands the turn to the
-// smart-reasoning agent (internal/agentic_rag) instead of running the pipeline's
-// own retrieval phases.
-//
-// It is the only level that means anything beyond "retrieve normally": every
-// other value — including a stale 1..4 from a client still sending one of the
-// removed thinking modes — runs the standard retrieval path below.
-const reasoningLevelAgentic = 5
-
-// resolveReasoningLevel reads the requesting reasoning level from the request
-// kwargs first, falling back to the chat prompt_config. Only
-// reasoningLevelAgentic selects the smart-reasoning agent. Frontend sends
-// Number(getThinkingLevel()), so the raw value is numeric, not a bool.
-func resolveReasoningLevel(kwargs map[string]interface{}, promptConfig map[string]interface{}) int {
-	if kwargs != nil {
-		if v, ok := kwargs["reasoning"]; ok {
-			if n, ok2 := asInt64(v); ok2 {
-				return int(n)
-			}
-		}
-	}
-	if promptConfig != nil {
-		if v, ok := promptConfig["reasoning"]; ok {
-			if n, ok2 := asInt64(v); ok2 {
-				return int(n)
-			}
-		}
-	}
-	return 0
-}

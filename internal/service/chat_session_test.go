@@ -332,17 +332,13 @@ func makeResultChan(results ...AsyncChatResult) <-chan AsyncChatResult {
 
 func TestChatCompletionsPersistsAnswerDetailsForHistory(t *testing.T) {
 	for _, mode := range []struct {
-		name    string
-		stream  bool
-		legacy  bool
-		agentic bool
+		name   string
+		stream bool
+		legacy bool
 	}{
 		{name: "non-stream"},
 		{name: "stream", stream: true},
 		{name: "legacy stream", stream: true, legacy: true},
-		{name: "agentic non-stream", agentic: true},
-		{name: "agentic stream", stream: true, agentic: true},
-		{name: "agentic legacy stream", stream: true, legacy: true, agentic: true},
 	} {
 		for _, withCost := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%s/cost=%t", mode.name, withCost), func(t *testing.T) {
@@ -354,11 +350,6 @@ func TestChatCompletionsPersistsAnswerDetailsForHistory(t *testing.T) {
 				store.dialogs["chat-1"] = &entity.Chat{ID: "chat-1", TenantID: "user-1", LLMID: "chat@factory"}
 				store.dialogExists["user-1|chat-1"] = true
 				final := AsyncChatResult{Answer: "new answer", Prompt: "system prompt", Reference: map[string]interface{}{"chunks": []interface{}{map[string]interface{}{"id": "new-chunk"}}}, Final: true}
-				if mode.agentic {
-					final.Answer = "<think>agent reasoning</think>new answer"
-					final.Prompt = ""
-					final.AnswerIsAuthoritative = true
-				}
 				if withCost {
 					final.Usage = &ChatTurnUsage{PromptTokens: 896, CompletionTokens: 71, TotalTokens: 967}
 					final.ElapsedMs = 4168.774506
@@ -407,11 +398,7 @@ func TestChatCompletionsPersistsAnswerDetailsForHistory(t *testing.T) {
 				if _, ok := data["reference"]; ok {
 					t.Fatalf("session contains a reference array: %s", body)
 				}
-				if mode.agentic {
-					if _, ok := answer["prompt"]; ok {
-						t.Fatalf("agentic answer stored a prompt: %v", answer)
-					}
-				} else if answer["prompt"] != final.Prompt {
+				if answer["prompt"] != final.Prompt {
 					t.Fatalf("missing stored prompt: %v", answer)
 				}
 				if withCost {

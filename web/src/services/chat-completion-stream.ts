@@ -21,7 +21,6 @@ export type ChatCompletionStreamParams = {
   sessionId: string;
   question: string;
   files?: IMessage['files'];
-  enableThinking?: string;
   enableInternet?: boolean;
   llmSetting?: Variable;
 };
@@ -45,7 +44,6 @@ export function requestChatCompletionStream(
     sessionId,
     question,
     files,
-    enableThinking,
     enableInternet,
     llmSetting,
   }: ChatCompletionStreamParams,
@@ -72,7 +70,6 @@ export function requestChatCompletionStream(
       session_id: sessionId,
       question,
       files,
-      reasoning: Number(enableThinking),
       internet: enableInternet,
       ...(temperature === undefined ? {} : { temperature }),
       ...(top_p === undefined ? {} : { top_p }),

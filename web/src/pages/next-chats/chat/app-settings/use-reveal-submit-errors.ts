@@ -15,7 +15,6 @@ export function useRevealSubmitErrors() {
   const [modelSettingOpen, setModelSettingOpen] = useState(false);
   const [advancedSettingOpen, setAdvancedSettingOpen] = useState(false);
   const [naiveSettingOpen, setNaiveSettingOpen] = useState(false);
-  const [agenticSettingOpen, setAgenticSettingOpen] = useState(false);
   const [invalidSubmitSignal, setInvalidSubmitSignal] = useState(0);
   const formContainerRef = useRef<HTMLFormElement>(null);
 
@@ -23,7 +22,6 @@ export function useRevealSubmitErrors() {
     setModelSettingOpen(true);
     setAdvancedSettingOpen(true);
     setNaiveSettingOpen(true);
-    setAgenticSettingOpen(true);
     setInvalidSubmitSignal((signal) => signal + 1);
   }, []);
 
@@ -50,7 +48,5 @@ export function useRevealSubmitErrors() {
     onAdvancedSettingOpenChange: setAdvancedSettingOpen,
     naiveSettingOpen,
     onNaiveSettingOpenChange: setNaiveSettingOpen,
-    agenticSettingOpen,
-    onAgenticSettingOpenChange: setAgenticSettingOpen,
   };
 }

@@ -43,12 +43,6 @@ import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  setThinkingLevel,
-  ThinkingMode,
-  useThinkingLevel,
-} from '@/hooks/use-thinking-level';
-import { SelectWithSearch } from '../originui/select-with-search';
 import { AudioButton } from '../ui/audio-button';
 import {
   DropdownMenu,
@@ -56,10 +50,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { Separator } from '../ui/separator';
 
 export type NextMessageInputOnPressEnterParameter = {
-  enableThinking?: string;
   enableInternet?: boolean;
   storeHistoryMessages?: boolean;
   omitSessionId?: boolean;
@@ -76,7 +68,6 @@ interface NextMessageInputProps {
   showUploadIcon?: boolean;
   isUploading?: boolean;
   onPressEnter({
-    enableThinking,
     enableInternet,
   }: NextMessageInputOnPressEnterParameter): void;
   onInputChange: React.ChangeEventHandler<HTMLTextAreaElement>;
@@ -84,7 +75,6 @@ interface NextMessageInputProps {
   stopOutputMessage?(): void;
   onUpload?: NonNullable<FileUploadProps['onUpload']>;
   removeFile?(file: File): void;
-  showReasoning?: boolean;
   showInternet?: boolean;
   resize?: 'none' | 'vertical' | 'horizontal' | 'both';
 }
@@ -102,7 +92,6 @@ export function NextMessageInput({
   stopOutputMessage,
   onPressEnter,
   removeFile,
-  showReasoning = false,
   showInternet = false,
 }: NextMessageInputProps) {
   const { t } = useTranslation();
@@ -111,7 +100,6 @@ export function NextMessageInput({
     null,
   );
 
-  const enableThinking = useThinkingLevel();
   const [enableInternet, setEnableInternet] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -164,26 +152,6 @@ export function NextMessageInput({
     };
   }, [isResizing]);
 
-  // Level 5 is not a deeper step on the same ladder: the backend hands it to
-  // the agentic RAG agent, which runs its own retrieval instead of the
-  // pipeline's.
-  const thinkingOptions = [
-    {
-      label: t('chat.thinkingLevelAgentic'),
-      value: '5',
-      description: t('chat.thinkingLevelAgenticDescription'),
-    },
-    { label: t('chat.thinkingLevelNone'), value: '0' },
-  ];
-
-  const handleThinkingChange = useCallback((value: string) => {
-    setThinkingLevel(
-      value === ThinkingMode.Agentic
-        ? ThinkingMode.Agentic
-        : ThinkingMode.Naive,
-    );
-  }, []);
-
   const handleInternetSelect = useCallback(() => {
     setEnableInternet(true);
   }, []);
@@ -194,10 +162,9 @@ export function NextMessageInput({
 
   const pressEnter = useCallback(() => {
     onPressEnter({
-      enableThinking,
       enableInternet: showInternet ? enableInternet : false,
     });
-  }, [onPressEnter, enableThinking, enableInternet, showInternet]);
+  }, [onPressEnter, enableInternet, showInternet]);
 
   useEffect(() => {
     if (audioInputValue !== null) {
@@ -214,7 +181,6 @@ export function NextMessageInput({
     audioInputValue,
     onInputChange,
     onPressEnter,
-    enableThinking,
     enableInternet,
     showInternet,
     pressEnter,
@@ -419,20 +385,6 @@ export function NextMessageInput({
           />
 
           <div className="flex h-10 shrink-0 items-center gap-2">
-            {showReasoning && (
-              <>
-                <SelectWithSearch
-                  value={enableThinking}
-                  options={thinkingOptions}
-                  onChange={handleThinkingChange}
-                  disabled={disabled}
-                  triggerClassName="h-9 w-fit border-0 !bg-transparent px-2 text-sm shadow-none hover:!bg-transparent focus-visible:!bg-transparent"
-                  testId="chat-detail-thinking-toggle"
-                />
-                <Separator orientation="vertical" className="h-5" />
-              </>
-            )}
-
             {sendLoading ? (
               <Button
                 type="button"

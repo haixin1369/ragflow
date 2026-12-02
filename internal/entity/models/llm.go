@@ -436,11 +436,11 @@ func (m *EinoChatModel) generateOnce(ctx context.Context, cm *ChatModel, msgs []
 	resp, err := cm.ChatWithMessages(ctx, internal, chatCfg, nil)
 	if err != nil {
 		// The chat paths surface this to the user as `**ERROR**: <err>`
-		// (errorAnswerText in agentic-rag/agentic_rag_graph.go, chat_pipeline.go),
-		// so lead with the model name and keep the provider's sentence: the old
-		// "models: EinoChatModel.Generate(MiniMax-M3): …" prefix was internal
-		// noise around the one fact that mattered. On a failover chain this is
-		// the LAST model tried: Generate reports its lastErr as-is.
+		// (chat_pipeline.go), so lead with the model name and keep the
+		// provider's sentence: the old "models: EinoChatModel.Generate(MiniMax-M3): …"
+		// prefix was internal noise around the one fact that mattered. On a
+		// failover chain this is the LAST model tried: Generate reports its
+		// lastErr as-is.
 		return nil, fmt.Errorf("%s: %w", *cm.ModelName, err)
 	}
 	// Record the per-call token usage so the canvas-level aggregator (and

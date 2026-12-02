@@ -298,7 +298,7 @@ func (d *DatasetNavigationByTree) mergeDefaults(args datasetNavigationArgs) data
 	// silently disabled by a value that carries no document id, letting the tool
 	// return documents the default scope excludes. Python's
 	// RAGTools.scoped_doc_ids treats a falsy request scope the same way this now
-	// does: fall back to the configured scope (agentic_rag.py:352-358).
+	// does: fall back to the configured scope.
 	args.DocScope = compactStrings(args.DocScope)
 	if len(args.DatasetIDs) == 0 && len(d.defaults.DatasetIDs) != 0 {
 		args.DatasetIDs = append([]string(nil), d.defaults.DatasetIDs...)

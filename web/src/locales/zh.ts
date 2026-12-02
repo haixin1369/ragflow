@@ -1240,9 +1240,6 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       tokensSpent:
         '消耗 {{total}} tokens（输入 {{prompt}}, 输出 {{completion}}）',
       turnElapsed: '耗时 {{seconds}}s',
-      decisionModel: '决策模型',
-      decisionModelTip:
-        '在将检索到的文本块传递给大语言模型（LLM）之前，评估其与用户问题的相关性。要启用此功能，请先在“设置 → 模型供应商”中配置决策模型，然后在此处选择。默认情况下不使用决策模型。',
       modelMessage: '请选择',
       modelEnabledTools: '可用的工具',
       modelEnabledToolsTip:
@@ -1280,16 +1277,7 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取 Entities 和 R
       thinkingDefault: '系统默认',
       thinkingEnabled: '开启',
       thinkingDisabled: '关闭',
-      thinkingLevelNone: '快速',
-      thinkingLevelAgentic: '专家',
-      thinkingLevelAgenticDescription: '自主探索语料库',
       naiveSettings: '快速配置',
-      agenticSettings: '专家配置',
-      agenticTemplate: 'Agentic 模板',
-      agenticTemplateTip:
-        'Agentic RAG 运行时使用的系统模板。编辑后为当前助手覆盖默认模板，可一键重置恢复。',
-      agenticTemplateTooLong: '模板长度不能超过 32768 个字符',
-      resetToDefault: '重置为默认',
       thinkingTip:
         '默认关闭思考模式。如需使用，请选择开启，并确保模型支持思考模式。',
       quote: '显示引文',

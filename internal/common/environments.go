@@ -528,49 +528,22 @@ const (
 	// probe is let through. A probe that succeeds closes the breaker; one that
 	// fails re-opens it and restarts the cooldown.
 	EnvDecisionBreakerCooldownMS = "RAGFLOW_DECISION_BREAKER_COOLDOWN_MS"
-	// EnvAgenticServeOnce makes a passage's BODY reach the model once per run:
-	// a later fetch of the same text emits the passage's identity and handle
-	// only. Off by default — the model must be able to tell a stub from a loss.
-	EnvAgenticServeOnce = "RAGFLOW_AGENTIC_SERVE_ONCE"
-	// EnvAgenticMaxIterations caps the ReAct loop per run. The compiled default
-	// is 120, which no measured run ever reached (the worst observed was 30
-	// turns), so it never bounded anything: measured questions spread from 3 to
-	// 30 turns and the tail dominates the run's tokens. Reaching the cap is not
-	// an error — the run falls back to synthesizing an answer from the evidence
-	// already gathered — so lowering it truncates a still-productive search and
-	// trades answer quality for a bounded tail. 0 keeps the compiled default.
-	EnvAgenticMaxIterations = "RAGFLOW_AGENTIC_MAX_ITERATIONS"
-	// EnvAgenticTokenBudget is the per-run token ceiling: once a run's model
-	// calls have spent this many tokens, the run stops and answers from the
-	// evidence it already has. 0 disables it.
+	// EnvCompiledServe switches the corpus-passage SERVE PATH: after the standard
+	// retrieval recall the model is normally shown the recalled chunk's raw
+	// text; this knob replaces that text with the corpus's KNOWLEDGE-COMPILED
+	// products (entity/relation descriptions, RAPTOR tree summaries, …) that are
+	// DERIVED FROM those chunks via source_chunk_ids lineage.
 	//
-	// The default is 500k because that is the gap the measurements show: across
-	// the recorded runs an ordinary question spends 84-229k, while a runaway one
-	// spends 1.4-2.2M for the same single answer. 500k sits above every ordinary
-	// question and below every runaway one, so it bounds the tail without
-	// touching the body of the distribution.
-	EnvAgenticTokenBudget = "RAGFLOW_AGENTIC_TOKEN_BUDGET"
-
-	// EnvCompiledServe switches the corpus-passage SERVE PATH: after a locate
-	// recall (grep/bm25/semantic/search_chunks) the model is normally shown the
-	// recalled chunk's raw text; this knob replaces that text with the corpus's
-	// KNOWLEDGE-COMPILED products (entity/relation descriptions, RAPTOR tree
-	// summaries, …) that are DERIVED FROM those chunks via source_chunk_ids
-	// lineage.
-	//
-	//   - "off"   (default): unchanged behaviour — raw snippet/body is served,
-	//     the decision sufficiency filter runs as configured.
-	//   - "only" : locate exit serves compiled products only (raw snippet is
-	//     withheld); the deep-read exit (list_chunks) also serves the requested
-	//     chunks' compiled products. A chunk with no compiled derivative falls
-	//     back to its raw text (logged) so the run never sees an empty result.
-	//   - "first" : locate exit serves compiled products PLUS the chunk handles
-	//     and a deep-read hint — the model reads the compiled products first and
-	//     falls back to list_chunks (raw body, decision filter as baseline) only
-	//     when it needs more. The deep-read exit is unchanged.
+	//   - "off"  (default): unchanged behaviour — raw chunk text is served.
+	//   - "only": the recalled chunk's model-visible text is replaced by its
+	//     compiled products; a chunk with no compiled derivative keeps its raw
+	//     text so the model never sees an empty result.
+	//   - "first": the compiled products are PREPENDED and the raw chunk text is
+	//     kept underneath, so the model reads the products first and falls back
+	//     to the raw body when it needs more.
 	EnvCompiledServe = "RAGFLOW_COMPILED_SERVE"
-	// EnvCompiledServeTopN caps how many compiled products one locate/deep-read
-	// result set may present. Default 12: a compiled product is one
+	// EnvCompiledServeTopN caps how many compiled products one recalled chunk
+	// may present. Default 12: a compiled product is one
 	// entity/summary paragraph, far shorter than a chunk, so a dozen fit in the
 	// space of one or two raw passages.
 	EnvCompiledServeTopN = "RAGFLOW_COMPILED_SERVE_TOP_N"
@@ -585,11 +558,6 @@ const (
 	// alone cannot separate them; TYPES=claim is what turns this path into claim
 	// serving. Unset keeps every type, i.e. the previous behaviour.
 	EnvCompiledServeTypes = "RAGFLOW_COMPILED_SERVE_TYPES"
-	// EnvCompiledServeScope overrides which locate tools feed compiled products
-	// (comma-separated tool names). Unset = the corpus-passage locate tools only;
-	// web_search is NEVER in scope because its hits carry no corpus document with
-	// a source_chunk_ids linkage.
-	EnvCompiledServeScope = "RAGFLOW_COMPILED_SERVE_SCOPE"
 )
 
 // EnvLLMHTTPResponseHeaderTimeout bounds how long an outbound provider call may

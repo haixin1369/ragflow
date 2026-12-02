@@ -1,6 +1,6 @@
 //go:build manual
 
-package agentic_rag
+package service_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"ragflow/internal/common"
 	"ragflow/internal/engine"
 	"ragflow/internal/server"
+	"ragflow/internal/service"
 )
 
 // TestCompiledServeSmoke_Manual is a read-only probe against a live document
@@ -21,7 +22,7 @@ import (
 // Run with:
 //
 //	SMOKE_TENANT=<tenant> SMOKE_CHUNK=<chunk id> SMOKE_DOC=<doc id> \
-//	  bash build.sh --test-manual -run TestCompiledServeSmoke_Manual ./internal/agentic_rag
+//	  bash build.sh --test-manual -run TestCompiledServeSmoke_Manual ./internal/service
 func TestCompiledServeSmoke_Manual(t *testing.T) {
 	tenantID := os.Getenv("SMOKE_TENANT")
 	chunkID := os.Getenv("SMOKE_CHUNK")
@@ -51,7 +52,7 @@ func TestCompiledServeSmoke_Manual(t *testing.T) {
 		"content_with_weight": "raw chunk body the compiled path should replace",
 	}}
 
-	out := CompiledServeChunks(context.Background(), tenantID, chunks, []string{})
+	out := service.CompiledServeChunks(context.Background(), tenantID, chunks, []string{})
 	if len(out) == 0 {
 		t.Fatalf("compiled serve returned nothing for chunk %s", chunkID)
 	}
